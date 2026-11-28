@@ -18,7 +18,9 @@ test.describe('Reading Aloud', () => {
     for (let i = 0; i < 2; i += 1) {
       const passage = page.getByTestId('ra-passage')
       await expect(passage).toBeVisible({ timeout: 15_000 })
-      await page.getByTestId('ra-start').click()
+      // زمان‌سنج با نمایش متن خودکار شروع می‌شود — دکمهٔ «شروع خواندن» وجود ندارد
+      await expect(page.getByTestId('ra-start')).toHaveCount(0)
+      await expect(page.getByTestId('ra-done')).toBeEnabled()
       await page.getByTestId('ra-done').click()
       // دو سؤال فهم — هرکدام گزینهٔ درست از data-correct
       const questions = page.getByTestId('ra-questions')

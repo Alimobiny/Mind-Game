@@ -10,17 +10,22 @@ import { e2e } from '../../../../utils/e2e'
 /**
  * بلندخوانی — UI
  *
- * ماشین فاز درون‌مرحله‌ای: نمایش متن → خواندن (زمان‌سنج خودتنظیم، بدون
+ * ماشین فاز درون‌مرحله‌ای: نمایش متن + خواندن (زمان‌سنج خودکار، بدون
  * میکروفون) → سؤال‌های فهم (متن پنهان است تا حافظه سنجیده شود) → یک submit
  * با زمان خواندن و همهٔ پاسخ‌ها — قرارداد یک-submit-per-trial.
  * هر سه گارد الزامی در useTrialGuards است.
+ *
+ * شروع زمان‌سنج خودکار است: متن که ظاهر شود زمان‌سنج به کار می‌افتد و
+ * کاربر فقط پایان خواندن را می‌زند. پیش‌تر دکمهٔ دومِ «آماده‌ام» زیر
+ * دستورالعمل و شمارش معکوسِ پوسته بود — سه بار «آماده» پیش از خواندن
+ * (نشست ۱۷، تصمیم کاربر: شمارش حداکثر نیم‌ثانیه پس از نمایش متن).
  *
  * مکث (PAUSED=unmount): فاز + زمان خوانده‌شده + پاسخ‌ها در
  * trialPresentation نجات داده می‌شوند و بازنصب از همان نقطه ادامه می‌یابد —
  * پیش‌تر همه‌چیز پاک و کاربر از idle شروع می‌کرد (ازدست‌رفتن داده، GAMES-AUDIT §۲-۱).
  */
 
-type Phase = 'idle' | 'reading' | 'questions'
+type Phase = 'reading' | 'questions'
 
 /** پیشرفت نجات‌یافتهٔ مرحله برای بازنصبِ پس از مکث */
 interface ReadingProgress {
@@ -32,7 +37,7 @@ interface ReadingProgress {
 
 export function ReadingAloudGame({ ctx }: { ctx: ActiveGameContext }) {
   const trial = ctx.trial as ReadingAloudTrial
-  const [phase, setPhase] = useState<Phase>('idle')
+  const [phase, setPhase] = useState<Phase>('reading')
   const [elapsedSec, setElapsedSec] = useState(0)
   const [answers, setAnswers] = useState<readonly (number | null)[]>(
     trial.questions.map(() => null),
@@ -66,26 +71,20 @@ export function ReadingAloudGame({ ctx }: { ctx: ActiveGameContext }) {
     } satisfies ReadingProgress)
   }
 
-  // ریست با شروع هر مرحله — یا بازگردانی از پیشرفتِ نجات‌یافتهٔ مکث
+  /** تیک‌کنندهٔ نمایش ثانیه — شمارش از readStartRef، جدا از ساعتِ pause-aware */
+  const startTicker = () => {
+    intervalRef.current = window.setInterval(() => {
+      setElapsedSec(
+        Math.floor((readingMsRef.current + (performance.now() - readStartRef.current)) / 1000),
+      )
+    }, 1000)
+  }
+
+  // شروع هر مرحله — یا بازگردانی از پیشرفتِ نجات‌یافتهٔ مکث
   useEffect(() => {
     const interrupted = ctx.trialPresentation.wasInterrupted()
     const saved = interrupted ? ctx.trialPresentation.get<ReadingProgress>('progress') : undefined
     stopTicker()
-    if (saved && saved.phase === 'reading') {
-      // مکث وسط خواندن: زمان‌سنج از همان ثانیه ادامه می‌یابد (زمان مکث
-      // در readingMs نمی‌نشیند — خواندنِ پس از مکث تازه شمارش می‌شود)
-      readingMsRef.current = saved.readingMs
-      readStartRef.current = performance.now()
-      setElapsedSec(Math.floor(saved.readingMs / 1000))
-      setAnswers(saved.answers ?? trial.questions.map(() => null))
-      setPhase('reading')
-      intervalRef.current = window.setInterval(() => {
-        setElapsedSec(
-          Math.floor((readingMsRef.current + (performance.now() - readStartRef.current)) / 1000),
-        )
-      }, 1000)
-      return
-    }
     if (saved && saved.phase === 'questions') {
       readingMsRef.current = saved.readingMs
       setElapsedSec(Math.floor(saved.readingMs / 1000))
@@ -93,25 +92,20 @@ export function ReadingAloudGame({ ctx }: { ctx: ActiveGameContext }) {
       setPhase('questions')
       return
     }
-    readingMsRef.current = 0
-    setPhase('idle')
-    setElapsedSec(0)
-    setAnswers(trial.questions.map(() => null))
+    // خواندن — تازه یا ادامه از مکث وسط خواندن: زمان‌سنج همین حالا به کار
+    // می‌افتد. افکت پس از رسم متن روی صفحه اجرا می‌شود، پس متن از همان
+    // لحظهٔ دیده‌شدن شمرده می‌شود (زمان مکث در readingMs نمی‌نشیند)
+    const resumeMs = saved && saved.phase === 'reading' ? saved.readingMs : 0
+    const blankAnswers = trial.questions.map(() => null)
+    readingMsRef.current = resumeMs
+    readStartRef.current = performance.now()
+    setElapsedSec(Math.floor(resumeMs / 1000))
+    setAnswers(blankAnswers)
+    setPhase('reading')
+    saveProgress('reading', resumeMs, blankAnswers)
+    startTicker()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trial.trialIndex])
-
-  const startReading = () => {
-    if (guards.isSubmitted() || ctx.paused) return
-    readStartRef.current = performance.now()
-    readingMsRef.current = 0
-    setPhase('reading')
-    saveProgress('reading', 0, trial.questions.map(() => null))
-    intervalRef.current = window.setInterval(() => {
-      setElapsedSec(
-        Math.floor((readingMsRef.current + (performance.now() - readStartRef.current)) / 1000),
-      )
-    }, 1000)
-  }
 
   const finishReading = () => {
     if (guards.isSubmitted() || ctx.paused) return
@@ -148,17 +142,8 @@ export function ReadingAloudGame({ ctx }: { ctx: ActiveGameContext }) {
         >
           <p className={styles.passageText}>{trial.passage.text}</p>
           <p className={styles.passageMeta}>
-            {toFaDigits(trial.wordCount)} واژه
-            {phase === 'reading' ? ` · ${toFaDigits(elapsedSec)} ثانیه` : ''}
+            {toFaDigits(trial.wordCount)} واژه · {toFaDigits(elapsedSec)} ثانیه
           </p>
-        </div>
-      ) : null}
-
-      {phase === 'idle' ? (
-        <div className={styles.actionRow}>
-          <button type="button" className={styles.primaryButton} onClick={startReading} data-testid="ra-start">
-            آماده‌ام — شروع خواندن
-          </button>
         </div>
       ) : null}
 
