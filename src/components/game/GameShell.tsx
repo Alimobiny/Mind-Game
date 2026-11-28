@@ -19,6 +19,10 @@ import { APP_TEXTS_FA, DOMAIN_LABELS_FA } from '../../i18n/fa'
 import { DomainEmblem } from '../icons/DomainEmblems'
 import { CloseGlyph } from '../icons/UiGlyphs'
 import { toFaDigits } from '../../utils/format'
+import { countPersianWords } from '../../utils/persian'
+import { useAutoStartCountdown } from './useAutoStart'
+import { GameGuideHost } from './GameGuideHost'
+import { hasGuide } from '../../modules/guides/registry'
 import styles from './game.module.css'
 
 /**
@@ -74,8 +78,10 @@ export interface GameShellProps {
   readonly renderTrial: (ctx: ActiveGameContext) => ReactNode
   readonly onExit: () => void
   /**
-   * حالت زنجیرهٔ برنامهٔ روزانه: پس از شمارش نمایان چندثانیه‌ای، تمرین
-   * بدون فشردن دکمهٔ شروع آغاز می‌شود (دستورالعمل می‌ماند؛ خروج ممکن است).
+   * حالت زنجیرهٔ برنامهٔ روزانه: پس از شمارش نمایان روی دکمهٔ شروع، تمرین
+   * بدون فشردن دکمه آغاز می‌شود (دستورالعمل و راهنما می‌مانند؛ خروج ممکن
+   * است). مدت شمارش از طول متن دستورالعمل حساب می‌شود و تا پایان نخستین
+   * پخشِ راهنمای بصری آغاز نمی‌شود — پیش‌تر ثابت ۵ ثانیه بود (نشست ۱۷).
    */
   readonly autoStart?: boolean
   /** یک‌بار پس از پایان جلسه (کامل یا قطع) صدا زده می‌شود */
@@ -88,8 +94,6 @@ export interface GameShellProps {
 }
 
 const COUNTDOWN_SECONDS = 3
-/** شمارش نمایان روی دکمهٔ شروع پیش از آغاز خودکار (ثانیه) */
-const AUTO_START_SECONDS = 5
 
 export function GameShell({
   registered,
@@ -188,8 +192,8 @@ export function GameShell({
   const confirmExitTimer = useRef<number | null>(null)
   // وضعیت دشواری تطبیقی پس از پایان جلسه — برای بازخورد حد نصاب و رکورد
   const [postAdaptive, setPostAdaptive] = useState<AdaptiveDifficultyResult | null>(null)
-  // شمارش شروع خودکار (حالت زنجیره) — روی دکمهٔ شروع نمایش داده می‌شود
-  const [autoStartSeconds, setAutoStartSeconds] = useState<number | null>(null)
+  // پایان نخستین پخشِ راهنمای بصری — شمارش شروع خودکار تا این‌جا منتظر می‌ماند
+  const [guideFinished, setGuideFinished] = useState(false)
   // قفل یک‌باربه‌ازای-مانت برای onSessionFinished
   const finishedFiredRef = useRef(false)
 
@@ -245,27 +249,21 @@ export function GameShell({
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
-  // حالت زنجیرهٔ برنامه: شمارش نمایان روی دکمهٔ شروع، سپس آغاز خودکار
-  useEffect(() => {
-    if (!autoStart || phase !== 'READY') return
-    setAutoStartSeconds((current) => current ?? AUTO_START_SECONDS)
-  }, [autoStart, phase])
-
-  useEffect(() => {
-    if (autoStartSeconds === null || phase !== 'READY') return
-    if (autoStartSeconds <= 0) {
-      // آغاز خودکار فقط در تب نمایان — جلسه در پس‌زمینه ACTIVE نمی‌شود
-      if (document.hidden) return
-      setAutoStartSeconds(null)
-      beginCountdown()
-      return
-    }
-    const timer = window.setTimeout(
-      () => setAutoStartSeconds((s) => (s === null || document.hidden ? s : s - 1)),
-      1000,
-    )
-    return () => window.clearTimeout(timer)
-  }, [autoStartSeconds, phase, beginCountdown, visibilityTick])
+  // شمارش شروع خودکارِ حالت زنجیره: تطبیقی با طول دستورالعمل، منتظرِ پایان
+  // راهنمای بصری، لغوشدنی با «وقت بیشتری می‌خواهم» (قراردادها: useAutoStart)
+  const instructionWords = useMemo(
+    () =>
+      countPersianWords(registered.meta.descriptionFa) +
+      registered.meta.instructionsFa.reduce((sum, line) => sum + countPersianWords(line), 0),
+    [registered],
+  )
+  const { seconds: autoStartSeconds, cancel: cancelAutoStart } = useAutoStartCountdown({
+    autoStart,
+    phase,
+    waiting: hasGuide(registered.meta.id) && !guideFinished,
+    wordCount: instructionWords,
+    onElapsed: beginCountdown,
+  })
 
   // گزارش یک‌بارهٔ پایان جلسه به صفحه — برای ضبط جلسه در اجرای برنامه
   useEffect(() => {
@@ -435,10 +433,13 @@ export function GameShell({
         <InstructionsScreen
           registered={registered}
           difficulty={config.difficulty}
+          stageCount={totalTrials}
           autoStartCountdown={autoStartSeconds}
+          onGuideFirstPlaybackEnd={() => setGuideFinished(true)}
+          onMoreTime={cancelAutoStart}
           onStart={() => {
             // شروع دستی شمارش خودکار را لغو می‌کند
-            setAutoStartSeconds(null)
+            cancelAutoStart()
             beginCountdown()
           }}
           onExit={() => {
@@ -512,14 +513,23 @@ export function GameShell({
 function InstructionsScreen({
   registered,
   difficulty,
+  stageCount,
   autoStartCountdown,
+  onGuideFirstPlaybackEnd,
+  onMoreTime,
   onStart,
   onExit,
 }: {
   registered: RegisteredExercise
   difficulty: number
-  /** شمارش شروع خودکار (حالت زنجیره) — null یعنی حالت عادی */
+  /** شمار واقعی مراحل این جلسه (از نردبان سیاست یا تعداد دلخواه) */
+  stageCount: number
+  /** شمارش شروع خودکار (حالت زنجیره) — null یعنی حالت عادی یا لغوشده */
   autoStartCountdown: number | null
+  /** پایان نخستین پخشِ راهنمای بصری */
+  onGuideFirstPlaybackEnd: () => void
+  /** «وقت بیشتری می‌خواهم» — لغو شمارش شروع خودکار */
+  onMoreTime: () => void
   onStart: () => void
   onExit: () => void
 }) {
@@ -543,8 +553,15 @@ function InstructionsScreen({
             <li key={step}>{step}</li>
           ))}
         </ol>
-        <p className={styles.hint}>
+        {/* راهنمای بصری — بازیِ بدون راهنما هیچ چیزی اضافه نمی‌کند */}
+        <GameGuideHost
+          exerciseId={registered.meta.id}
+          onFirstPlaybackEnd={onGuideFirstPlaybackEnd}
+        />
+        <p className={styles.hint} data-testid="instructions-stage-info">
           {APP_TEXTS_FA.difficulty}: {toFaDigits(difficulty)} از {toFaDigits(5)}
+          {' · '}
+          مراحل این جلسه: {toFaDigits(stageCount)}
         </p>
         <div className={styles.buttonRow} style={{ marginTop: 'var(--space-4)' }}>
           <button
@@ -557,6 +574,16 @@ function InstructionsScreen({
               ? `${APP_TEXTS_FA.startExercise} (${toFaDigits(autoStartCountdown)})`
               : APP_TEXTS_FA.startExercise}
           </button>
+          {autoStartCountdown !== null ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={onMoreTime}
+              data-testid="game-more-time"
+            >
+              وقت بیشتری می‌خواهم
+            </button>
+          ) : null}
           <button type="button" className={styles.secondaryButton} onClick={onExit}>
             {APP_TEXTS_FA.exit}
           </button>

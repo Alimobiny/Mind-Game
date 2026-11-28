@@ -12,6 +12,9 @@ import {
 import type { RegisteredExercise } from '../../core/registry/game-registry'
 import type { ActiveGameContext, GameShellProps } from './GameShell'
 import { GameShell } from './GameShell'
+import { autoStartSecondsFor } from './auto-start'
+import { toFaDigits } from '../../utils/format'
+import { countPersianWords } from '../../utils/persian'
 
 /**
  * بازی آزمایشی دو مرحله‌ای: هر پاسخ درست = رشته 'yes'.
@@ -224,7 +227,7 @@ describe('GameShell — چرخه کامل UI', () => {
     expect(all[0]?.status).toBe('aborted')
   }, 20_000)
 
-  it('autoStart: شمارش روی دکمهٔ شروع و آغاز خودکار بدون کلیک کاربر', async () => {
+  it('autoStart: شمارش تطبیقی روی دکمهٔ شروع و آغاز خودکار بدون کلیک کاربر', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const props = makeProps({ autoStart: true })
 
@@ -235,28 +238,64 @@ describe('GameShell — چرخه کامل UI', () => {
     )
 
     expect(await screen.findByTestId('instructions')).toBeInTheDocument()
-    // دکمهٔ شروع شمارش خودکار را نشان می‌دهد
+    // متن کوتاهِ بازی آزمایشی → کفِ ۱۵ ثانیه (پیش‌تر ثابت ۵ ثانیه بود)
     const start = await screen.findByTestId('game-start')
-    await waitFor(() => expect(start.textContent).toBe('شروع تمرین (۵)'))
+    const expectedStart = autoStartSecondsFor(
+      countPersianWords(props.registered.meta.descriptionFa) +
+        props.registered.meta.instructionsFa.reduce((sum, line) => sum + countPersianWords(line), 0),
+    )
+    expect(expectedStart).toBe(15)
+    // شمارش ۱۵ تیک دارد: انتظارها با مهلت بلندتر تا زیر بارِ اجرای موازی
+    // (flakeٔ شناخته‌شدهٔ شمارش معکوس GameShell) پایدار بماند
+    const patient = { timeout: 4000 }
+    await waitFor(() => expect(start.textContent).toBe(`شروع تمرین (${toFaDigits(expectedStart)})`), patient)
+    // «وقت بیشتری می‌خواهم» در کنار شروع دیده می‌شود
+    expect(screen.getByTestId('game-more-time')).toBeInTheDocument()
+    // شمار واقعی مراحل هم روی دستورالعمل است (بازی آزمایشی شمار مراحل ندارد → ۰)
+    expect(screen.getByTestId('instructions-stage-info')).toHaveTextContent('مراحل این جلسه: ۰')
 
-    // ۵ تیک شمارش خودکار — هر تیک با رندر ترتیبی flush می‌شود
-    const FA = '۰۱۲۳۴۵۶۷۸۹'
-    for (let s = 4; s >= 1; s -= 1) {
+    // تیک‌های شمارش خودکار — هر تیک با رندر ترتیبی flush می‌شود
+    for (let s = expectedStart - 1; s >= 1; s -= 1) {
       vi.advanceTimersByTime(1050)
-      await waitFor(() => expect(start.textContent).toBe(`شروع تمرین (${FA[s]})`))
+      await waitFor(() => expect(start.textContent).toBe(`شروع تمرین (${toFaDigits(s)})`), patient)
     }
     // رسیدن به صفر → آغاز خودکار → شمارش معکوس ۳ ثانیه‌ای خود بازی
     vi.advanceTimersByTime(1050)
-    await screen.findByText('۳')
+    await screen.findByText('۳', {}, patient)
     vi.advanceTimersByTime(1050)
-    await screen.findByText('۲')
+    await screen.findByText('۲', {}, patient)
     vi.advanceTimersByTime(1050)
-    await screen.findByText('۱')
+    await screen.findByText('۱', {}, patient)
     vi.advanceTimersByTime(1050)
 
     // ورود مستقیم به فاز فعال — کاربر هیچ دکمه‌ای نخورده است
-    expect(await screen.findByText('مرحله 1')).toBeInTheDocument()
-  }, 20_000)
+    expect(await screen.findByText('مرحله 1', {}, patient)).toBeInTheDocument()
+  }, 40_000)
+
+  it('autoStart + «وقت بیشتری می‌خواهم»: شمارش متوقف می‌شود و شروع فقط با دکمه', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(
+      <MemoryRouter>
+        <GameShell {...makeProps({ autoStart: true })} />
+      </MemoryRouter>,
+    )
+
+    const start = await screen.findByTestId('game-start')
+    await waitFor(() => expect(start.textContent).toBe('شروع تمرین (۱۵)'), { timeout: 4000 })
+    await user.click(screen.getByTestId('game-more-time'))
+
+    // شمارش و دکمهٔ وقت بیشتر رفتند؛ دستورالعمل می‌ماند
+    await waitFor(() => expect(start.textContent).toBe('شروع تمرین'), { timeout: 4000 })
+    expect(screen.queryByTestId('game-more-time')).toBeNull()
+    vi.advanceTimersByTime(60_000)
+    expect(screen.getByTestId('instructions')).toBeInTheDocument()
+    expect(screen.queryByText('۳')).toBeNull()
+
+    // شروع دستی هنوز کار می‌کند
+    await user.click(start)
+    await screen.findByText('۳')
+  }, 30_000)
 
   it('onSessionFinished: پایان جلسه یک‌بار با شناسه و وضعیت صدا زده می‌شود', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })

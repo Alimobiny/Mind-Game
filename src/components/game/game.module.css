@@ -103,6 +103,15 @@
   margin-bottom: var(--space-2);
 }
 
+/* کارت دستورالعمل با راهنمای بصری ممکن است از ارتفاع صفحه بلندتر شود.
+   safe center: وسط‌چین، اما در سرریز از بالا شروع می‌شود تا بالای کارت
+   (عنوان و توضیح) زیر لبه نرود و با اسکرول در دسترس بماند؛ مرورگرهای
+   قدیمی‌تر بی‌اعتبار‌شده را نادیده می‌گیرند و flex-start را می‌گیرند */
+.instructions {
+  justify-content: flex-start;
+  justify-content: safe center;
+}
+
 .domainChip {
   display: inline-flex;
   align-items: center;
