@@ -12,12 +12,22 @@ import type { GuideHandleProps } from '../../components/game/GameGuide'
  *
  * کلید Partial است چون راهنماها موج‌به‌موج ساخته می‌شوند؛ کلیدها با
  * ExerciseId تایپ‌اند تا id غلط در زمان کامپیل خطا بدهد. نگهبان محتوای
- * راهنماها: guides.test.ts.
+ * راهنماها: guides.test.tsx.
  */
 export type GuideComponent = ComponentType<GuideHandleProps>
 export type GuideLoader = () => Promise<{ default: GuideComponent }>
 
-export const GUIDE_LOADERS = {} as Readonly<Partial<Record<ExerciseId, GuideLoader>>>
+/** موج اول (نشست ۱۷): هشت بازیِ گزارش‌شدهٔ کاربر */
+export const GUIDE_LOADERS = {
+  'number-sequence': () => import('../working-memory/games/number-sequence/guide'),
+  'n-back': () => import('../working-memory/games/n-back/guide'),
+  'dual-n-back': () => import('../working-memory/games/dual-n-back/guide'),
+  'dual-n-back-auditory': () => import('../working-memory/games/dual-n-back/guide-auditory'),
+  'operation-span': () => import('../working-memory/games/operation-span/guide'),
+  'running-span': () => import('../working-memory/games/running-span/guide'),
+  'reading-aloud': () => import('../verbal-auditory/games/reading-aloud/guide'),
+  'attentional-blink': () => import('../attention-control/games/attentional-blink/guide'),
+} satisfies Readonly<Partial<Record<ExerciseId, GuideLoader>>>
 
 /** بارگذارِ راهنمای یک بازی — undefined یعنی راهنما ندارد */
 export function guideLoaderFor(exerciseId: string): GuideLoader | undefined {

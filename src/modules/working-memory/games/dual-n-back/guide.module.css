@@ -1,0 +1,90 @@
+/* راهنمای بصری ان-بک دوگانه — کارت‌های «حرف + خانهٔ روشن»؛ هر کارت یک گام */
+
+.cards {
+  /* هم‌رنگ جریان‌های بازی: حرف/صدا زرد، مکان آبی */
+  --stream-letter: var(--color-warning);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-2);
+  direction: ltr;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  animation: ui-pop 180ms var(--ease-out, ease) backwards;
+}
+
+/* گام جاری — قاب روشن‌تر */
+.cardNow {
+  border-color: var(--color-text-muted);
+}
+
+.letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 6px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--stream-letter);
+}
+
+/* تطبیق جریان حرف/صدا */
+.letterMatch {
+  background: color-mix(in srgb, var(--color-warning) 32%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-warning) 55%, transparent);
+}
+
+.mini {
+  display: grid;
+  grid-template-columns: repeat(3, 15px);
+  gap: 2px;
+}
+
+.miniCell {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  display: grid;
+  place-items: center;
+}
+
+/* تطبیق جریان مکان */
+.miniCellMatch {
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  border-color: var(--color-primary);
+}
+
+.miniDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+/* نُتِ وضعیت صدا بالای راهنمای گونهٔ شنیداری */
+.voiceNote {
+  margin-block: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  line-height: 1.8;
+  text-align: center;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+}

@@ -66,7 +66,7 @@ export function DualNBackGame({
   // زیرساخت گفتار محلی — فقط در گونهٔ شنیداری؛ نمونهٔ مشترک (بارگذاری
   // زودهنگام صداها در ExercisePage) تا تصمیم صدا وسط بازی عوض نشود
   const speech = auditory ? getSharedSpeech() : null
-  const tier = useLetterVoiceTier(speech)
+  const { tier, voicesReady } = useLetterVoiceTier(speech)
   const tierRef = useRef(tier)
   tierRef.current = tier
   // پلهٔ صدا در شروع هر گام تثبیت می‌شود: رفتار درون یک گام یکنواخت می‌ماند
@@ -152,7 +152,7 @@ export function DualNBackGame({
     <div className={styles.stage}>
       {auditory ? (
         <span className={styles.voiceBadge} data-testid="dnback-voice" data-tier={e2e(activeTier)}>
-          {VOICE_TIER_LABEL[activeTier]}
+          {voicesReady ? VOICE_TIER_LABEL[activeTier] : 'در حال بررسی صداهای دستگاه…'}
         </span>
       ) : null}
 

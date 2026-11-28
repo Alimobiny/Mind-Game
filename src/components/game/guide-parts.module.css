@@ -1,0 +1,88 @@
+/* قطعات مشترک صحنه‌های راهنمای بصری — ظاهرِ «هم‌خانوادهٔ بازی» بدون تکرار
+   استایل در هر راهنما. صحنه‌ها از نظر تعامل مرده‌اند (فقط نمایش). */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+/* ردیف چپ‌به‌راست — توالی‌های زمانی: قدیمی‌ترین در چپ، تازه‌ترین در راست */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  direction: ltr;
+}
+
+/* چیپِ یک عنصر توالی (حرف/رقم) */
+.chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  animation: ui-pop 180ms var(--ease-out, ease) backwards;
+}
+
+.chipDim {
+  opacity: 0.45;
+}
+
+.chipBlue {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 26%, transparent);
+}
+
+.chipAmber {
+  border-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 20%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 30%, transparent);
+}
+
+.chipGreen {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 28%, transparent);
+}
+
+/* برچسب کوچک زیر یک چیپ — «الان»، «۲ گام قبل» */
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
+  white-space: nowrap;
+}
+
+/* قابی روشن دور عنصرِ انتخاب‌شده در نمایش (دکمهٔ «درست» و مانند آن) */
+.pick {
+  border-color: var(--accent, var(--color-primary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--color-primary)) 30%, transparent);
+}
+
+/* دکمهٔ نمایشی — از نظر تعامل مرده، فقط شکل */
+.demo {
+  pointer-events: none;
+  user-select: none;
+}
+
+.note {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+  text-align: center;
+}

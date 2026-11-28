@@ -114,14 +114,22 @@ export function GameGuide({ steps, onFirstPlaybackEnd }: GameGuideProps) {
   if (step === undefined) return null
 
   return (
-    <div className={styles.guide} data-testid="game-guide" data-step={e2e(index)}>
+    <div
+      className={styles.guide}
+      data-testid="game-guide"
+      data-step={e2e(index)}
+      data-steps={e2e(count)}
+    >
       <div className={styles.head}>
         <span className={styles.title}>بازی این‌طور است</span>
         <span className={styles.counter}>
           {toFaDigits(index + 1)} از {toFaDigits(count)}
         </span>
       </div>
-      <div className={styles.scene}>{step.scene}</div>
+      {/* key=index: صحنهٔ هر قدم تازه نصب می‌شود تا انیمیشن ورودِ عناصرش بازپخش شود */}
+      <div className={styles.scene} key={index}>
+        {step.scene}
+      </div>
       <p className={styles.caption} key={index} data-testid="guide-caption">
         {step.caption}
       </p>
