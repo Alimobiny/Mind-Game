@@ -28,6 +28,7 @@
 - **اینترنت لازم نیست** — کل بازی داخل exe بسته‌بندی شده است.
 - **آنتی‌ویروس**: exe امضای دیجیتال ندارد (ساختهٔ شخصی)؛ بعضی آنتی‌ویروس‌ها هشدار اولیه می‌دهند — «اجازهٔ اجرا» بدهید.
 - **بازسازی**: در مخزن `npm run desktop:build` (خودش آیکون می‌سازد + بیلد وب با مسیر نسبی + electron-builder). برای تست سریع بدون بسته‌بندی: `npm run icons` + `DEPLOY_BASE=./ npx vite build` + `npm run desktop`.
+- **اگر بسته‌بندی با `read ECONNRESET` شکست خورد**: دانلود از گیت‌هاب قطع می‌شود. خودِ Electron در کش است، ولی `@electron/get` برای بررسی سالم بودنش `SHASUMS256.txt` را از گیت‌هاب می‌گیرد. راه بی‌شبکه: zip کش‌شدهٔ نسخهٔ قفل‌شده را مستقیم بده — `npx electron-builder --win nsis -c.electronDist="<zip در %LOCALAPPDATA%\electron\Cache>"`. اگر بستهٔ جانبی (winCodeSign) لازم شد: `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`. برای دیدن URL دقیقِ شکست‌خورده: `DEBUG="*"`.
 - `start-game.bat` هنوز برای توسعه سر جای خودش است — exe برای استفادهٔ روزمره است.
 - داخل exe روتر hash است (`#/play/...`) — کاملاً طبیعی و بی‌اثر در استفاده.
 
