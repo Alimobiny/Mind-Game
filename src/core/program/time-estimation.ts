@@ -27,7 +27,7 @@ export const DEFAULT_TRIAL_SECONDS = 10
 export const TRIAL_SECONDS_BY_EXERCISE: Readonly<Record<string, number>> = {
   // نمایش ارقام (~۳ رقم × ~۱ ثانیه + فاصله) + ورود پاسخ + بازخورد
   'number-sequence': 10,
-  // محرک + فاصله بین‌محرکی ≈ ۳ ثانیه در هر مرحله
+  // هر گام ۳ ثانیه ثابت (ریتم استاندارد تمرین ان-بک — نمایش + فاصله؛ نشست ۱۷)
   'n-back': 3,
   // محرک + فاصله (مجموعاً ~۱٫۴ تا ۱٫۹ ثانیه بسته به سطح)
   'go-no-go': 2,
@@ -67,8 +67,8 @@ export const TRIAL_SECONDS_BY_EXERCISE: Readonly<Record<string, number>> = {
   'block-height': 25,
   // نشانه + محرک + پاسخ دکمه‌ای سریع
   'task-switching': 2.5,
-  // موج ۶ — محرک دوگانه + فاصله (~۱٫۹ تا ۲٫۱ ثانیه بسته به سطح)
-  'dual-n-back': 2.5,
+  // هر گام ۳ ثانیه ثابت مثل ان-بک تکی (نشست ۱۷: پیش‌تر ۱٫۵ تا ۲٫۱ث)
+  'dual-n-back': 3,
   // موج ۶ — ریتم پاسات: نمایش رقم + پنجرهٔ پاسخ (۱٫۸ تا ۳ ثانیه بسته به سطح)
   pasat: 2.7,
   // موج ۶ — مطالعهٔ خودکار (~۲٫۶ث) یا انتخاب گزینه (~۴ث) به تفکیک مرحله.
@@ -98,8 +98,8 @@ export const TRIAL_SECONDS_BY_EXERCISE: Readonly<Record<string, number>> = {
   'running-span': 16,
   // موج دهم — نمونه ~۰٫۵ث + فاصلهٔ خالی (~۱-۱٫۵ث) + دوداوری + بازخورد
   'change-detection': 6,
-  // موج دهم — همان ریتم ان-بک دوگانهٔ دیداری (گفتار fire-and-forget)
-  'dual-n-back-auditory': 2.5,
+  // همان ریتم ان-بک دوگانهٔ دیداری؛ گفتار fire-and-forget
+  'dual-n-back-auditory': 3,
   // موج دهم — تحلیل ماتریس چندقاعده‌ای + انتخاب گزینه (مثل تکمیل الگو)
   'progressive-matrices': 14,
 }

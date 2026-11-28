@@ -22,6 +22,8 @@ export interface GameCtxHarness {
   current: ExerciseTrial
   /** پاسخ مدیر جلسه به submit — پیش‌فرض «پذیرفته» */
   respond: ((answer: unknown) => SubmitResult) | null
+  /** آخرین مرحلهٔ ثبت‌شده — برای شبیه‌سازی «پاسخ ثبت شده ولی پیشروی نه» */
+  lastOutcome: RecordedTrial | null
   /** شبیه‌سازی مکث: مرحلهٔ جاری بازنصبِ پس از مکث را تجربه کرده */
   setInterrupted: (value: boolean) => void
   /** انبار trialPresentation — برای بازبینیِ دادهٔ نجات‌یافته */
@@ -56,6 +58,7 @@ export function makeGameCtx(
     responsePhaseMarks: 0,
     current: trial,
     respond: null,
+    lastOutcome: null,
     setInterrupted: (value) => {
       interrupted = value
     },
@@ -79,7 +82,9 @@ export function makeGameCtx(
       harness.current = next
       return next
     },
-    lastOutcome: null,
+    get lastOutcome() {
+      return harness.lastOutcome
+    },
     timeRemainingMs: options.timeRemainingMs ?? (() => null),
     trialElapsedMs: () => 0,
     beginResponsePhase: () => {

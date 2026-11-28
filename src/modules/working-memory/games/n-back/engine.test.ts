@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { configForDifficulty, nBackDefinition as def, NBACK_LETTERS, type NBackTrial } from './engine'
+import {
+  NBACK_SOA_MS,
+  configForDifficulty,
+  nBackDefinition as def,
+  NBACK_LETTERS,
+  type NBackTrial,
+} from './engine'
 
 const SEED = 77
 
@@ -21,17 +27,32 @@ describe('N-Back — engine', () => {
   it('تنظیمات هر سطح دشواری درست است و خارج از ۱..۵ خطا می‌دهد', () => {
     expect(configForDifficulty(1)).toMatchObject({
       n: 1,
-      stimulusMs: 900,
-      interStimulusMs: 1000,
+      stimulusMs: 1000,
+      interStimulusMs: 2000,
       totalTrials: 25,
       targetRate: 0.3,
     })
-    expect(configForDifficulty(2)).toMatchObject({ n: 2, stimulusMs: 800, interStimulusMs: 900 })
-    expect(configForDifficulty(3)).toMatchObject({ n: 2, stimulusMs: 600, interStimulusMs: 700 })
-    expect(configForDifficulty(4)).toMatchObject({ n: 3, stimulusMs: 800, interStimulusMs: 900 })
-    expect(configForDifficulty(5)).toMatchObject({ n: 3, stimulusMs: 600, interStimulusMs: 700 })
+    expect(configForDifficulty(2)).toMatchObject({ n: 2, stimulusMs: 900, interStimulusMs: 2100 })
+    expect(configForDifficulty(3)).toMatchObject({ n: 2, stimulusMs: 800, interStimulusMs: 2200 })
+    expect(configForDifficulty(4)).toMatchObject({ n: 3, stimulusMs: 700, interStimulusMs: 2300 })
+    expect(configForDifficulty(5)).toMatchObject({ n: 3, stimulusMs: 500, interStimulusMs: 2500 })
     expect(() => configForDifficulty(0)).toThrow(RangeError)
     expect(() => configForDifficulty(6)).toThrow(RangeError)
+  })
+
+  it('ریتم ثابت: هر گام در همهٔ سطوح ۳ ثانیه و نمایش هم‌پله کوتاه می‌شود (نشست ۱۷)', () => {
+    // پیش‌تر ۱٫۳ تا ۱٫۹ ثانیه بود و سطح ۴ از سطح ۳ کندتر
+    for (let difficulty = 1; difficulty <= 5; difficulty += 1) {
+      const config = configForDifficulty(difficulty)
+      expect(config.stimulusMs + config.interStimulusMs).toBe(NBACK_SOA_MS)
+      if (difficulty > 1) {
+        expect(config.stimulusMs).toBeLessThan(configForDifficulty(difficulty - 1).stimulusMs)
+        expect(config.n).toBeGreaterThanOrEqual(configForDifficulty(difficulty - 1).n)
+      }
+    }
+    // شمار کل گام‌ها به مرحله می‌رسد (نقطه‌های پیشرفت کامپوننت)
+    const { trials } = generateAll(SEED, 1)
+    expect(trials.every((t) => t.totalTrials === 25)).toBe(true)
   })
 
   it('تولید با seed یکسان قطعی است — توالی حروف و تطبیق‌ها یکسان', () => {
@@ -106,8 +127,9 @@ describe('N-Back — engine', () => {
       n: 2,
       isTarget: true,
       stimulusMs: 800,
-      interStimulusMs: 900,
-      responseWindowMs: 1700,
+      interStimulusMs: 2200,
+      responseWindowMs: 3000,
+      totalTrials: 25,
     }
     const hit = def.submitAnswer({ ...state, currentTrial: targetTrial }, 'match', 410)
     expect(hit.results[0]?.outcome).toBe('correct')

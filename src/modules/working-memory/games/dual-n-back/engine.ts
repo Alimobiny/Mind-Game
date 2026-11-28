@@ -71,15 +71,26 @@ export interface DualNBackAnswer {
 
 export const DUAL_NBACK_ID = 'dual-n-back'
 export const DUAL_NBACK_VERSION = '1.0.0'
-/** ۲ = سهمیهٔ دقیق جایگاه هدف در هر دو جریان (نه Bernoulli) */
-export const DUAL_NBACK_CONTENT_VERSION = '2'
+/**
+ * ۳ = ریتم ثابت ۳ ثانیه برای هر گام — استاندارد تمرین ان-بک دوگانه (یاگی و
+ * برین‌ورک‌شاپ: نمایش کوتاه + فاصله؛ نشست ۱۷). پیش‌تر هر گام ۱٫۵ تا ۲٫۱
+ * ثانیه بود و الگوی سرعت هم‌پله نبود (سطح ۴ کندتر از سطح ۳).
+ * ۲ = سهمیهٔ دقیق جایگاه هدف در هر دو جریان (نه Bernoulli)
+ */
+export const DUAL_NBACK_CONTENT_VERSION = '3'
 const TOTAL_TRIALS = 24
 const TARGET_RATE = 0.3
 
-/** نزدیک به n-back ولی کمی کندتر — بار دوگانه سهمیهٔ زمانی بیشتری می‌خواهد */
+/** ریتم ثابت هر گام (ms) — در همهٔ سطح‌ها یکی (همان ان-بک تکی) */
+export const DUAL_NBACK_SOA_MS = 3000
+
 const N_BY_DIFFICULTY: readonly number[] = [1, 2, 2, 3, 3]
-const STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [1000, 900, 700, 900, 700]
-const INTER_STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [1100, 1000, 800, 1000, 800]
+/** مدت نمایش هر محرک — نمایش کوتاه‌تر = دشوارتر (سطح ۵ = ۵۰۰ms مثل پروتکل مرجع) */
+const STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [1000, 900, 800, 700, 500]
+/** فاصلهٔ خالی — ریتم ثابت منهای نمایش */
+const INTER_STIMULUS_MS_BY_DIFFICULTY: readonly number[] = STIMULUS_MS_BY_DIFFICULTY.map(
+  (ms) => DUAL_NBACK_SOA_MS - ms,
+)
 
 export function configForDifficulty(difficulty: number): DualNBackConfig {
   if (difficulty < 1 || difficulty > 5) {
@@ -92,7 +103,7 @@ export function configForDifficulty(difficulty: number): DualNBackConfig {
     totalTrials: TOTAL_TRIALS,
     targetRate: TARGET_RATE,
     stimulusMs: STIMULUS_MS_BY_DIFFICULTY[level] as number,
-    interStimulusMs: INTER_STIMULUS_MS_BY_DIFFICULTY[Number(level)] as number,
+    interStimulusMs: INTER_STIMULUS_MS_BY_DIFFICULTY[level] as number,
   }
 }
 

@@ -89,7 +89,8 @@ test.describe('QA1: double-fire در بازی‌های زمان‌بندی‌ش�
     const getErrors = trackPageErrors(page)
     await startExercise(page, '^ان-بک(?! دوگانه)', 1)  // لنگر ^: کارت «ان-بک دوگانه» هم پیشوند است
     // صبر برای اولین هدف واقعی (data-is-target=true و حرف نمایش‌داده‌شده).
-    // مهلت مراحل قبل شمرده می‌شود؛ پیشرفت مطلق قابل ادعا نیست.
+    // مهلت مراحل قبل شمرده می‌شود؛ پیشرفت مطلق قابل ادعا نیست. هر گام ۳ ثانیه
+    // است (نشست ۱۷) و جای هدف‌ها تصادفی — مهلت بلندتر تا flake نشود
     await page.waitForFunction(
       () => {
         const el = document.querySelector('[data-testid="nback-letter"]')
@@ -97,7 +98,7 @@ test.describe('QA1: double-fire در بازی‌های زمان‌بندی‌ش�
         return text !== '' && text !== '+' && el?.getAttribute('data-is-target') === 'true'
       },
       undefined,
-      { timeout: 30_000 },
+      { timeout: 60_000 },
     )
     const before = await readAnsweredCount(page)
     // دو کلیک در همان تسک JS — هر دو روی همان مرحله فرود می‌آیند

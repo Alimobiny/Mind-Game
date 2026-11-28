@@ -19,9 +19,9 @@ import { dPrimeLoglinear } from '../../../shared/dprime'
  * N-Back — حافظه کاری
  *
  * حروف فارسی یکی‌یکی نمایش داده می‌شوند. اگر حرفِ فعلی با حرفی که
- * N مرحله قبل نشان داده شد یکی باشد، کاربر دکمه «تطبیق» را می‌زند؛
- * در غیر این صورت هیچ کاری نمی‌کند. هر مرحله یا با فشردن دکمه یا با
- * انقضای مهلت (بی‌فشردن) تمام می‌شود.
+ * N گام قبل نشان داده شد یکی باشد، کاربر دکمه «تطبیق» را می‌زند؛
+ * در غیر این صورت هیچ کاری نمی‌کند. پایان هر گام تایمری است (ریتم ثابت):
+ * فشردن دکمه پاسخ را ثبت می‌کند ولی گام بعد را زودتر نمی‌آورد.
  *
  * خطای commission (فشردنِ حرف غیرتطبیقی) و omission (نزدن به حرف
  * تطبیقی) جداگانه ثبت می‌شوند — همان معنای Go/No-Go اما با بار حافظه‌ای.
@@ -62,6 +62,8 @@ export interface NBackTrial extends ExerciseTrial {
   readonly isTarget: boolean
   readonly stimulusMs: number
   readonly interStimulusMs: number
+  /** شمار کل گام‌های جلسه — نقطه‌های پیشرفت کامپوننت از همین می‌آیند */
+  readonly totalTrials: number
 }
 
 /** پاسخ کاربر: 'match' یعنی فشردن تطبیق، null یعنی انقضای مهلت/بی‌پاسخی */
@@ -69,20 +71,31 @@ export type NBackAnswer = 'match' | null
 
 export const NBACK_ID = 'n-back'
 export const NBACK_VERSION = '1.0.0'
-/** ۲ = سهمیهٔ دقیق جایگاه هدف (نه Bernoulli) — شمار هدف هر جلسه پایدار است */
-export const NBACK_CONTENT_VERSION = '2'
+/**
+ * ۳ = ریتم ثابت ۳ ثانیه برای هر گام (استاندارد تمرین ان-بک — یاگی: نمایش
+ * کوتاه + فاصله) و پیشرویِ تایمری نه با فشردن دکمه (نشست ۱۷). پیش‌تر هر
+ * گام ۱٫۳ تا ۱٫۹ ثانیه بود، الگوی سرعت هم‌پله نبود (سطح ۴ کندتر از ۳) و
+ * هر فشردنِ تطبیق محرک بعدی را فوراً می‌آورد.
+ * ۲ = سهمیهٔ دقیق جایگاه هدف (نه Bernoulli) — شمار هدف هر جلسه پایدار است.
+ */
+export const NBACK_CONTENT_VERSION = '3'
 export const NBACK_TOTAL_TRIALS = 25
 const TOTAL_TRIALS = NBACK_TOTAL_TRIALS
 const TARGET_RATE = 0.3
 
+/** ریتم ثابت هر گام (ms) — در همهٔ سطح‌ها یکی */
+export const NBACK_SOA_MS = 3000
+
 /** n بر حسب دشواری ۱..۵ */
 const N_BY_DIFFICULTY: readonly number[] = [1, 2, 2, 3, 3]
-/** مدت نمایش حرف بر حسب دشواری ۱..۵ */
-const STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [900, 800, 600, 800, 600]
-/** فاصله بین حروف بر حسب دشواری ۱..۵ */
-const INTER_STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [1000, 900, 700, 900, 700]
+/** مدت نمایش حرف بر حسب دشواری ۱..۵ — نمایش کوتاه‌تر = دشوارتر */
+const STIMULUS_MS_BY_DIFFICULTY: readonly number[] = [1000, 900, 800, 700, 500]
+/** فاصلهٔ خالی بین حروف — ریتم ثابت منهای نمایش */
+const INTER_STIMULUS_MS_BY_DIFFICULTY: readonly number[] = STIMULUS_MS_BY_DIFFICULTY.map(
+  (ms) => NBACK_SOA_MS - ms,
+)
 
-/** تنظیمات سطح دشواری — n بالاتر و نمایش سریع‌تر */
+/** تنظیمات سطح دشواری — n بالاتر و نمایش کوتاه‌تر؛ ریتم ثابت */
 export function configForDifficulty(difficulty: number): NBackConfig {
   if (difficulty < 1 || difficulty > 5) {
     throw new RangeError('دشواری باید بین ۱ تا ۵ باشد')
@@ -159,7 +172,8 @@ export const nBackDefinition: ExerciseDefinition<NBackConfig, NBackState, NBackT
       isTarget,
       stimulusMs: state.config.stimulusMs,
       interStimulusMs: state.config.interStimulusMs,
-      // پنجره پاسخ = نمایش حرف + فاصله تا حرف بعد
+      totalTrials: state.config.totalTrials,
+      // پنجره پاسخ = نمایش حرف + فاصله تا حرف بعد (ریتم ثابت)
       responseWindowMs: state.config.stimulusMs + state.config.interStimulusMs,
     }
     return {

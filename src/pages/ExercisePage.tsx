@@ -30,6 +30,7 @@ import { getAppData } from '../data/app-data'
 import { PROGRAM_TEXTS_FA } from '../i18n/fa'
 import { appRegistry as registry, createExerciseConfig } from '../modules'
 import type { ExerciseId } from '../modules/catalog'
+import { getSharedSpeech } from '../modules/verbal-auditory/audio/speech'
 import { TypeGlyph } from '../components/icons/TypeGlyphs'
 import { DOMAIN_LABELS_FA, EXERCISE_TYPE_LABELS_FA, FAMILY_LABELS_FA } from '../i18n/fa'
 import { formatDuration, toFaDigits } from '../utils/format'
@@ -37,6 +38,13 @@ import styles from './exercise.module.css'
 
 /** پراپ کامپوننت بازی — ctx پوستهٔ مشترک؛ auditory فقط ان-بک شنیداری */
 type GameComponent = ComponentType<{ ctx: ActiveGameContext; auditory?: boolean }>
+
+/** بازی‌هایی که صدای دستگاه را می‌دهند — فهرست صداها زودتر بار می‌شود */
+const AUDIO_EXERCISE_IDS: ReadonlySet<string> = new Set([
+  'dual-n-back-auditory',
+  'audio-recall',
+  'word-blend',
+])
 
 /**
  * بارگذاری تنبل هر بازی — به‌جای این‌که هر ۳۷ کامپوننت در یک chunk تمرینِ
@@ -143,6 +151,13 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   useEffect(() => {
     const load = GAME_LOADERS[exerciseId as ExerciseId]
     if (load !== undefined) void load()
+  }, [exerciseId])
+
+  // بارگذاری زودهنگام فهرست صداهای دستگاه برای بازی‌های صوتی — کروم فهرست
+  // را ناهم‌زمان می‌دهد؛ پیش‌تر اولین بار وسط شمارش معکوس پرسیده می‌شد و
+  // نسخهٔ شنیداریِ ان-بک روی دستگاهِ دارای صدا هم به حالت نمایشی می‌افتاد
+  useEffect(() => {
+    if (AUDIO_EXERCISE_IDS.has(exerciseId)) void getSharedSpeech().whenVoicesResolved()
   }, [exerciseId])
   const [, setSearchParams] = useSearchParams()
   const registered = registry.get(exerciseId)

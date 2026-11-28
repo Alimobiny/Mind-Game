@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { configForDifficulty, dualNBackDefinition as def } from './engine'
+import { DUAL_NBACK_SOA_MS, configForDifficulty, dualNBackDefinition as def } from './engine'
 import type { DualNBackState } from './engine'
 import type { DualNBackTrial } from './engine'
 
@@ -25,11 +25,23 @@ function generateAll(seed: number, difficulty: number) {
 
 describe('configForDifficulty — ان-بک دوگانه', () => {
   it('جدول n و زمان‌بندی هر سطح + خطای بازه', () => {
-    expect(configForDifficulty(1)).toMatchObject({ n: 1, stimulusMs: 1000, interStimulusMs: 1100 })
-    expect(configForDifficulty(3)).toMatchObject({ n: 2, stimulusMs: 700, interStimulusMs: 800 })
-    expect(configForDifficulty(5)).toMatchObject({ n: 3, stimulusMs: 700, interStimulusMs: 800 })
+    expect(configForDifficulty(1)).toMatchObject({ n: 1, stimulusMs: 1000, interStimulusMs: 2000 })
+    expect(configForDifficulty(3)).toMatchObject({ n: 2, stimulusMs: 800, interStimulusMs: 2200 })
+    expect(configForDifficulty(5)).toMatchObject({ n: 3, stimulusMs: 500, interStimulusMs: 2500 })
     expect(() => configForDifficulty(0)).toThrow(RangeError)
     expect(() => configForDifficulty(6)).toThrow(RangeError)
+  })
+
+  it('ریتم ثابت ۳ ثانیه در همهٔ سطوح؛ نمایش هم‌پله کوتاه (نشست ۱۷)', () => {
+    // پیش‌تر ۱٫۵ تا ۲٫۱ ثانیه بود و سطح ۴ از سطح ۳ کندتر
+    for (let difficulty = 1; difficulty <= 5; difficulty += 1) {
+      const config = configForDifficulty(difficulty)
+      expect(config.stimulusMs + config.interStimulusMs).toBe(DUAL_NBACK_SOA_MS)
+      if (difficulty > 1) {
+        expect(config.stimulusMs).toBeLessThanOrEqual(configForDifficulty(difficulty - 1).stimulusMs)
+        expect(config.n).toBeGreaterThanOrEqual(configForDifficulty(difficulty - 1).n)
+      }
+    }
   })
 })
 
@@ -113,8 +125,8 @@ describe('امتیازدهی دو جریان', () => {
       isLetterTarget: false,
       isCellTarget: false,
       stimulusMs: 1000,
-      interStimulusMs: 1100,
-      responseWindowMs: 2100,
+      interStimulusMs: 2000,
+      responseWindowMs: 3000,
       ...overrides,
     }
   }

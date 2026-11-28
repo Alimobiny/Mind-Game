@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ActiveGameContext } from '../../../../components/game/GameShell'
 import { useTrialGuards } from '../../../../components/game/useTrialGuards'
 import gameStyles from '../../../../components/game/game.module.css'
 import { SpeakerGlyph } from '../../../../components/icons/UiGlyphs'
 import { toFaDigits } from '../../../../utils/format'
-import { createSpeechController, resolvePresentationMode } from '../../../verbal-auditory/audio/speech'
+import { e2e } from '../../../../utils/e2e'
+import { NBACK_LETTER_LATIN } from '../../shared-letters'
+import { getSharedSpeech } from '../../../verbal-auditory/audio/speech'
+import type { LetterVoiceTier } from '../../../verbal-auditory/audio/speech'
+import { useLetterVoiceTier } from '../../../verbal-auditory/audio/useLetterVoiceTier'
 import type { DualNBackTrial } from './engine'
 import styles from './dual-n-back.module.css'
 
@@ -12,16 +16,38 @@ import styles from './dual-n-back.module.css'
  * Dual N-Back — UI (گونهٔ دیداری و شنیداری)
  *
  * دو جریان هم‌زمان: حرف (بالای شبکه) + خانهٔ فعال شبکهٔ ۳×۳. در پنجرهٔ پاسخ،
- * «تطبیق حرف» و «تطبیق مکان» فقط ادعا ثبت می‌کنند (قفل یک‌بار هر جریان)؛
+ * «تطبیق حرف/صدا» و «تطبیق مکان» فقط ادعا ثبت می‌کنند (قفل یک‌بار هر جریان)؛
  * تایمر مهلت، یک submit با هر دو ادعا و زمان هر فشردن می‌فرستد — قرارداد
  * یک-submit-per-trial موتور. هر سه گارد الزامی + re-arm مهلت در
  * useTrialGuards است.
  *
+ * نشست ۱۷ (بازخورد کاربر: «گیج‌کننده است»):
+ *  - هر جریان و دکمهٔ آن هم‌رنگ‌اند (حرف/صدا: زرد · مکان: آبی) تا معلوم
+ *    باشد هر دکمه برای کدام جریان است؛
+ *  - دکمه پس از فشردن تا گام بعد روشن و قفل می‌ماند — پیش‌تر فشردن هیچ
+ *    واکنش دیداری نداشت و کاربر فکر می‌کرد دکمه کار نکرد.
+ *
  * گونهٔ شنیداری (prop auditory): جریان حرف با صدای محلی دستگاه گفته
  * می‌شود و به‌جای متن، نشان بلندگو دیده می‌شود؛ ریتم کاملاً تایمری و
- * مستقل از گفتار است. بدون صدای فارسی (مثل CI) به‌صورت خودکار به
- * نمایش دیداری حرف برمی‌گردد — data-testidها در هر دو حالت یکی‌اند.
+ * مستقل از گفتار است. پله‌های صدا: فارسی ← لاتین (نام لاتین حرف با صدای
+ * انگلیسی) ← نمایش حرف؛ وضعیت صدا با نشان «dnback-voice» اعلام می‌شود.
+ * data-testidها در همهٔ حالت‌ها یکی‌اند.
  */
+interface Claims {
+  readonly letterClaimed: boolean
+  readonly letterRtMs: number | null
+  readonly cellClaimed: boolean
+  readonly cellRtMs: number | null
+}
+
+const NO_CLAIMS: Claims = { letterClaimed: false, letterRtMs: null, cellClaimed: false, cellRtMs: null }
+
+const VOICE_TIER_LABEL: Readonly<Record<LetterVoiceTier, string>> = {
+  persian: 'صدای فارسی',
+  latin: 'صدای لاتین',
+  none: 'بدون صدا — حرف نمایش داده می‌شود',
+}
+
 export function DualNBackGame({
   ctx,
   auditory = false,
@@ -31,24 +57,27 @@ export function DualNBackGame({
 }) {
   const trial = ctx.trial as DualNBackTrial
   const [stimulusVisible, setStimulusVisible] = useState(true)
+  const [claims, setClaims] = useState<Claims>(NO_CLAIMS)
+  /** همان claims در ref — مسیر مهلت باید آخرین مقدار را ببیند */
+  const claimsRef = useRef<Claims>(NO_CLAIMS)
   const guards = useTrialGuards(ctx, trial.trialIndex)
   const trialStartRef = useRef(0)
-  const claimsRef = useRef({ letterClaimed: false, letterRtMs: null as number | null, cellClaimed: false, cellRtMs: null as number | null })
 
-  // زیرساخت گفتار محلی — فقط در گونهٔ شنیداری ساخته می‌شود
-  const speechRef = useRef<ReturnType<typeof createSpeechController> | null>(null)
-  if (auditory && speechRef.current === null) {
-    speechRef.current = createSpeechController()
-  }
-  const speech = speechRef.current
-  const mode = useMemo(
-    () => (speech !== null ? resolvePresentationMode(speech) : 'visual' as const),
-    [speech],
-  )
+  // زیرساخت گفتار محلی — فقط در گونهٔ شنیداری؛ نمونهٔ مشترک (بارگذاری
+  // زودهنگام صداها در ExercisePage) تا تصمیم صدا وسط بازی عوض نشود
+  const speech = auditory ? getSharedSpeech() : null
+  const tier = useLetterVoiceTier(speech)
+  const tierRef = useRef(tier)
+  tierRef.current = tier
+  // پلهٔ صدا در شروع هر گام تثبیت می‌شود: رفتار درون یک گام یکنواخت می‌ماند
+  const [activeTier, setActiveTier] = useState<LetterVoiceTier>(tier)
+  const speakLetter = auditory && activeTier !== 'none'
 
   useEffect(() => {
-    claimsRef.current = { letterClaimed: false, letterRtMs: null, cellClaimed: false, cellRtMs: null }
+    claimsRef.current = NO_CLAIMS
+    setClaims(NO_CLAIMS)
     trialStartRef.current = performance.now()
+    setActiveTier(tierRef.current)
 
     const remaining = ctx.timeRemainingMs()
     // در بازنصبِ پس از مکث: اگر نقطهٔ پنهان‌شدن گذشته باشد، جریان‌ها از
@@ -60,9 +89,14 @@ export function DualNBackGame({
     setStimulusVisible(!pastHide)
 
     // گونهٔ شنیداری: گفتن حرف در شروع محرک — fire-and-forget؛ ریتم تایمری
-    // خودش جلو می‌رود و به پایان گفتار وابسته نیست (الگوی یادآوری شنیداری)
-    if (auditory && mode === 'speech' && !pastHide) {
-      speech?.speak(trial.letter, { rate: 0.9 })
+    // خودش جلو می‌رود و به پایان گفتار وابسته نیست (الگوی یادآوری شنیداری).
+    // پلهٔ لاتین: نام لاتینِ حرف با صدای انگلیسی خوانده می‌شود
+    const nowTier = tierRef.current
+    if (auditory && nowTier !== 'none' && !pastHide) {
+      speech?.speak(nowTier === 'latin' ? (NBACK_LETTER_LATIN[trial.letter] ?? trial.letter) : trial.letter, {
+        rate: 0.9,
+        latin: nowTier === 'latin',
+      })
     }
 
     if (!pastHide) {
@@ -99,21 +133,29 @@ export function DualNBackGame({
   const claim = (stream: 'letter' | 'cell') => {
     if (guards.isSubmitted() || ctx.paused) return
     const rt = Math.round(performance.now() - trialStartRef.current)
-    if (stream === 'letter' && !claimsRef.current.letterClaimed) {
-      claimsRef.current.letterClaimed = true
-      claimsRef.current.letterRtMs = rt
+    const current = claimsRef.current
+    if (stream === 'letter' && !current.letterClaimed) {
+      const next: Claims = { ...current, letterClaimed: true, letterRtMs: rt }
+      claimsRef.current = next
+      setClaims(next)
     }
-    if (stream === 'cell' && !claimsRef.current.cellClaimed) {
-      claimsRef.current.cellClaimed = true
-      claimsRef.current.cellRtMs = rt
+    if (stream === 'cell' && !current.cellClaimed) {
+      const next: Claims = { ...current, cellClaimed: true, cellRtMs: rt }
+      claimsRef.current = next
+      setClaims(next)
     }
   }
 
   const cells = Array.from({ length: 9 }, (_, i) => i)
-  const speakLetter = auditory && mode === 'speech'
 
   return (
     <div className={styles.stage}>
+      {auditory ? (
+        <span className={styles.voiceBadge} data-testid="dnback-voice" data-tier={e2e(activeTier)}>
+          {VOICE_TIER_LABEL[activeTier]}
+        </span>
+      ) : null}
+
       <div className={styles.letterArea} data-testid="dnback-letter" data-is-letter-target={trial.isLetterTarget ? 'true' : 'false'}>
         {stimulusVisible ? (
           speakLetter ? (
@@ -121,7 +163,7 @@ export function DualNBackGame({
               <SpeakerGlyph size={44} />
             </span>
           ) : (
-            <span className={gameStyles.bigNumber}>{trial.letter}</span>
+            <span className={`${gameStyles.bigNumber} ${styles.letterText}`}>{trial.letter}</span>
           )
         ) : (
           <span className={styles.fixation}>+</span>
@@ -149,26 +191,29 @@ export function DualNBackGame({
       </div>
 
       <p className={gameStyles.hint}>
-        اگر {speakLetter ? 'صدای حرف' : 'حرف'} یا مکان با {toFaDigits(trial.n)} مرحله قبل یکی بود،
-        دکمهٔ همان جریان را بزن
+        حرف را با حرفِ {toFaDigits(trial.n)} گام قبل و خانهٔ روشن را با خانهٔ {toFaDigits(trial.n)} گام قبل بسنج
       </p>
 
       <div className={styles.buttonRow}>
         <button
           type="button"
-          className={styles.matchButton}
+          className={`${styles.matchButton} ${styles.matchLetter} ${claims.letterClaimed ? styles.matchClaimed : ''}`}
           onClick={() => claim('letter')}
+          disabled={claims.letterClaimed}
+          aria-pressed={claims.letterClaimed}
           data-testid="dnback-letter-match"
         >
-          تطبیق حرف
+          {claims.letterClaimed ? 'ثبت شد' : auditory ? 'تطبیق صدا' : 'تطبیق حرف'}
         </button>
         <button
           type="button"
-          className={styles.matchButton}
+          className={`${styles.matchButton} ${styles.matchCell} ${claims.cellClaimed ? styles.matchClaimed : ''}`}
           onClick={() => claim('cell')}
+          disabled={claims.cellClaimed}
+          aria-pressed={claims.cellClaimed}
           data-testid="dnback-cell-match"
         >
-          تطبیق مکان
+          {claims.cellClaimed ? 'ثبت شد' : 'تطبیق مکان'}
         </button>
       </div>
     </div>

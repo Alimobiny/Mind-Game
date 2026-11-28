@@ -1,6 +1,11 @@
-/* Dual N-Back — استایل اختصاصی؛ موبایل-اول */
+/* Dual N-Back — استایل اختصاص؛ موبایل-اول */
 
 .stage {
+  /* رنگ هر جریان — دکمهٔ همان جریان هم‌رنگ است تا معلوم باشد برای کدام است:
+     حرف/صدا زرد، مکان آبی (نشست ۱۷: «گیج‌کننده») */
+  --stream-letter: var(--color-warning);
+  --stream-cell: var(--color-primary);
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11,12 +16,28 @@
   min-height: 0;
 }
 
+/* نشان وضعیت صدا — فقط گونهٔ شنیداری */
+.voiceBadge {
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-muted) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+}
+
 /* ناحیه حرف — ارتفاع ثابت تا با خالی‌شدن، پرش چیدمان نباشد */
 .letterArea {
-  min-height: 17vh;
+  min-height: 15vh;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.letterText {
+  color: var(--stream-letter);
 }
 
 .fixation {
@@ -43,18 +64,18 @@
 }
 
 .cellActive {
-  border-color: var(--color-primary);
+  border-color: var(--stream-cell);
 }
 
 .cellDot {
   width: 62%;
   height: 62%;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--stream-cell);
   box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-/* دو دکمهٔ تطبیق — کنار هم، هدف لمس ≥ ۴۸px */
+/* دو دکمهٔ تطبیق — کنار هم، هم‌رنگِ جریانِ خودشان، هدف لمس ≥ ۴۸px */
 .buttonRow {
   display: flex;
   gap: var(--space-3);
@@ -63,7 +84,6 @@
 }
 
 .matchButton {
-  background: var(--color-primary-strong);
   color: #082f49;
   border: none;
   border-radius: var(--radius-md);
@@ -72,11 +92,30 @@
   min-height: max(48px, var(--tap-target, 48px));
   font-size: 1.05rem;
   font-weight: 700;
-  transition: transform 80ms ease;
+  transition: transform 80ms ease, opacity 120ms ease;
+}
+
+.matchLetter {
+  background: var(--stream-letter);
+}
+
+.matchCell {
+  background: var(--color-primary-strong);
 }
 
 .matchButton:active {
   transform: scale(0.97);
+}
+
+/* پس از فشردن تا گام بعد: روشن و قفل — «ثبت شد» */
+.matchClaimed {
+  opacity: 0.55;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.matchButton:disabled {
+  cursor: default;
+  transform: none;
 }
 
 /* گونهٔ شنیداری — نشان بلندگو به‌جای متن حرف (حین نمایش محرک) */
@@ -86,7 +125,23 @@
   justify-content: center;
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-md);
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--stream-letter);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   animation: ui-pop 180ms var(--ease-out, ease);
+}
+
+/* صفحه‌های کوتاه (گوشی افقی، پنجرهٔ کوچک): چیدمان فشرده تا دکمه‌ها زیر
+   لبهٔ صفحه نروند (نشست ۱۷: «دکمهٔ تطبیق وجود نداشت») */
+@media (max-height: 700px) {
+  .letterArea {
+    min-height: 10vh;
+  }
+
+  .grid {
+    width: min(50vw, 210px);
+  }
+
+  .matchButton {
+    padding: 10px 14px;
+  }
 }

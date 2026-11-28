@@ -59,10 +59,16 @@
   50% { opacity: 1; }
 }
 
-/* دکمه پس از ادعا تا پایان پنجره می‌درخشد — «ثبت شد» */
+/* دکمه پس از فشردن تا پایان گام روشن و قفل می‌ماند — «ثبت شد» (واکنش
+   دیداری به فشردن؛ پیش‌تر هیچ واکنشی دیده نمی‌شد) */
 .matchClaimed {
   background: var(--color-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.matchButton:disabled {
+  cursor: default;
+  transform: none;
 }
 
 .progressDots {
