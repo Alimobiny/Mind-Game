@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { startExercise, waitForResults, waitProgressAdvance } from './helpers'
+import { startExercise, visualRailOrder, waitForResults, waitProgressAdvance } from './helpers'
 import { trackPageErrors } from './qa-helpers'
 
 /**
@@ -77,6 +77,14 @@ test.describe('دهانهٔ جاری', () => {
         await page.getByRole('button', { name: FA[Number(digit)] as string, exact: true }).click()
       }
       await page.getByTestId('rs-submit').click()
+      // ریل «دنبالهٔ درست» از چپ به راست — همان ترتیبی که کاربر وارد کرد.
+      // مرحلهٔ آخر بازخوردِ درون‌بازی ندارد: صفحهٔ نتایج فوراً جای صحنه را می‌گیرد
+      if (i < 4) {
+        await expect(page.getByTestId('rs-correct')).toBeVisible()
+        expect(await visualRailOrder(page, 'rs-correct')).toEqual(
+          tail.map((digit) => FA[Number(digit)] as string),
+        )
+      }
       progress = await waitProgressAdvance(page, progress)
     }
 

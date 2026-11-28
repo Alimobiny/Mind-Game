@@ -18,6 +18,11 @@ test.describe('Operation Span', () => {
       for (let item = 0; item < 3; item++) {
         const math = page.getByTestId('ospan-math')
         await expect(math).toBeVisible({ timeout: 15_000 })
+        // عبارت ریاضی چپ‌به‌راست است — در راست‌چین، تفریق و تقسیم جابه‌جا
+        // دیده می‌شدند و معادلهٔ دیگری جلوی چشم می‌آمد (نشست ۱۷)
+        const equation = page.getByTestId('ospan-equation')
+        await expect(equation).toHaveAttribute('dir', 'ltr')
+        expect(await equation.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr')
         const isTrue = (await math.getAttribute('data-math-true')) === 'true'
         await page.getByTestId(isTrue ? 'ospan-judge-true' : 'ospan-judge-false').click()
         // فلش بازخورد و نمایش واژه خودکار پیش می‌روند

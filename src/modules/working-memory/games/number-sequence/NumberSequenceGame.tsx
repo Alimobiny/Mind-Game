@@ -177,7 +177,7 @@ export function NumberSequenceGame({ ctx }: { ctx: ActiveGameContext }) {
       <div className={`${styles.feedbackPill} ${wasCorrect ? styles.feedbackGood : styles.feedbackBad}`}>
         {wasCorrect ? 'درست!' : 'نادرست'}
       </div>
-      <div className={styles.correctRail} aria-label="توالی درست">
+      <div className={gameStyles.sequenceRail} aria-label="توالی درست" data-testid="ns-correct">
         {trial.digits.map((d, i) => (
           <span key={i} className={styles.correctChip} style={{ animationDelay: `${120 + i * 90}ms` }}>
             {toFaDigits(d)}

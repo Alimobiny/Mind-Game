@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { faToNumber, openExerciseFromHome, startExercise, waitForResults } from './helpers'
+import { faToNumber, openExerciseFromHome, startExercise, visualRailOrder, waitForResults } from './helpers'
 
 /**
  * E2E مسیر خوش‌بخیت چهار بازی MVP + ماندگاری داده پس از reload.
@@ -106,6 +106,12 @@ test.describe('Number Sequence', () => {
       }
       // click خودش تا enabled شدن صبر می‌کند
       await submitBtn.click()
+      // ریل «توالی درست» همان ترتیب دیدن/واردکردن را از چپ به راست نشان می‌دهد.
+      // مرحلهٔ آخر بازخوردِ درون‌بازی ندارد: صفحهٔ نتایج فوراً جای صحنه را می‌گیرد
+      if (trial < 8) {
+        await expect(page.getByTestId('ns-correct')).toBeVisible()
+        expect(await visualRailOrder(page, 'ns-correct')).toEqual(seen)
+      }
       await page.waitForTimeout(1200)
     }
 

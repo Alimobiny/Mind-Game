@@ -44,12 +44,7 @@
   animation: ui-pop var(--dur-med, 200ms) var(--ease-out, ease), ui-shake 320ms var(--ease-out, ease);
 }
 
-.correctRail {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-}
+/* ریلِ توالی درست: کلاس مشترک sequenceRail (game.module.css) — جهت چپ‌به‌راست */
 
 .correctChip {
   display: inline-grid;

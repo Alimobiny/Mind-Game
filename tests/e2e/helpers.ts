@@ -65,6 +65,21 @@ export async function waitForResults(page: Page): Promise<void> {
 }
 
 /**
+ * ترتیب بصری چیپ‌های یک ریل بر اساس مختص x — از چپ به راست. برای قفل‌کردنِ
+ * جهت نمایش توالی‌های ارقامی در صفحهٔ راست‌چین: پاسخ درست باید همان‌طور که
+ * دیده و وارد شده از چپ به راست بچیند، نه برعکس (نشست ۱۷). jsdom چیدمان
+ * ندارد؛ فقط این‌جا قابل سنجیدن است.
+ */
+export async function visualRailOrder(page: Page, testId: string): Promise<string[]> {
+  return page.getByTestId(testId).evaluate((rail) =>
+    [...rail.querySelectorAll(':scope > span')]
+      .map((el) => ({ text: el.textContent?.trim() ?? '', x: el.getBoundingClientRect().x }))
+      .sort((a, b) => a.x - b.x)
+      .map((el) => el.text),
+  )
+}
+
+/**
  * انتظار برای رندر مرحلهٔ بعدی — همگام‌سازی مقاوم هر مرحله، از طریق صفت
  * `data-trial-index` روی section اصلی بازی (GameShell).
  *

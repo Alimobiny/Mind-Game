@@ -260,8 +260,12 @@ function MathArea({
       data-item-index={phase.itemIndex}
     >
       <p className={gameStyles.hint}>آیا این معادله درست است؟</p>
-      <div className={styles.equation} dir="rtl">
-        {toFaDigits(problem.a)} {problem.op} {toFaDigits(problem.b)} = {toFaDigits(problem.shownResult)} ؟
+      {/* جهت چپ‌به‌راست — عبارت ریاضی ترتیب دارد: در راست‌چین، تفریق و
+          تقسیم جابه‌جا دیده می‌شدند و معادلهٔ دیگری جلوی چشم می‌آمد (الگوی
+          محاسبه ×۲۰/×۱۰۰). علامت «؟» بیرون عبارت است تا به‌عنوان بخشی از آن
+          مرتب نشود. نگهبان: ltr-invariants.test.ts */}
+      <div className={styles.equation} dir="ltr" data-testid="ospan-equation">
+        {toFaDigits(problem.a)} {problem.op} {toFaDigits(problem.b)} = {toFaDigits(problem.shownResult)}
       </div>
       <div className={styles.judgeRow} role="group" aria-label="قضاوت معادله">
         <button type="button" className={styles.judgeButton} onClick={() => onJudge(true)} data-testid="ospan-judge-true">

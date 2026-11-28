@@ -191,7 +191,7 @@ export function RunningSpanGame({ ctx }: { ctx: ActiveGameContext }) {
       <div className={`${styles.feedbackPill} ${wasCorrect ? styles.feedbackGood : styles.feedbackBad}`}>
         {wasCorrect ? 'درست!' : 'نادرست'}
       </div>
-      <div className={styles.correctRail} aria-label="دنبالهٔ درست">
+      <div className={gameStyles.sequenceRail} aria-label="دنبالهٔ درست" data-testid="rs-correct">
         {correctTail.map((d, i) => (
           <span key={i} className={styles.correctChip} style={{ animationDelay: `${120 + i * 90}ms` }}>
             {toFaDigits(d)}
