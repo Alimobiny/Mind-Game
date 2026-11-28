@@ -73,33 +73,39 @@ export interface AttentionalBlinkAnswer {
 export const ATTENTIONAL_BLINK_ID = 'attentional-blink'
 export const ATTENTIONAL_BLINK_VERSION = '1.0.0'
 /**
- * ۲ = تخصیص دقیق lag (۴ جریان برای هر یک از ۲/۳/۷ — قبلاً Bernoulli بود و
- * lagها/بکت‌ها خالی می‌افتادند) + کلیدهای شرطی برای بکت‌های بدون داده.
+ * ۴ = برنامهٔ متوازنِ lag برای «شمار واقعی جریان‌های جلسه» — پیش‌تر جدول
+ * ثابت ۱۲تایی بریده/تکرار می‌شد: سطح ۱ (۱۰ جریان) از ۱۲تایی بریده
+ * می‌شد و سهمیهٔ ۴/۴/۴ فقط در سطح ۳ برقرار بود (نشست ۱۷).
+ * ۳ = RT از شروع فاز پاسخ سنجیده می‌شود نه شروع جریان RSVP (§۲-۲ ممیزی).
  */
-export const ATTENTIONAL_BLINK_CONTENT_VERSION = '3' // v3: RT از شروع فاز پاسخ سنجیده می‌شود نه شروع جریان RSVP (§۲-۲ ممیزی)
+export const ATTENTIONAL_BLINK_CONTENT_VERSION = '4'
 const TOTAL_TRIALS = 12
 const STREAM_LENGTH = 16
 
-/**
- * برنامهٔ تأخیرهای جلسه — تخصیص دقیق به‌جای نمونه‌گیری Bernoulli:
- * ۱۲ جریان = ۴ جریان برای هر lag از {۲,۳,۷}؛ بکت‌های blinkMagnitude
- * همیشه ≥۴ نمونه دارند و «lag غایب» دیگر ممکن نیست (GAMES-AUDIT §۳-۱).
- * lag 1 حذف شد: با وزن ۰٫۱ در ۲۸٪ جلسات غایب بود و بکتِ ~۱تایی فقط نویز
- * داشت — lagOneSparing اکنون کلید شرطی است (با داده منتشر می‌شود).
- */
-const LAG_SCHEDULE: readonly number[] = [2, 2, 2, 2, 3, 3, 3, 3, 7, 7, 7, 7]
+/** lagهای پلک — تأخیرهای کوتاه (۲ و ۳، پنجرهٔ پلک) و تأخیر بلند (۷، شاهد) */
+const LAGS: readonly number[] = [2, 3, 7]
 
-/** بُر قطعیِ برنامهٔ lag با بذر جلسه — ترتیب جریان‌ها ولی تضمین سهمیه‌ها */
-function lagScheduleFor(sessionSeed: number): readonly number[] {
-  const rng = new SeededRandom(sessionSeed ^ 0xab1e)
-  const schedule = [...LAG_SCHEDULE]
-  for (let i = schedule.length - 1; i > 0; i -= 1) {
-    const j = rng.int(0, i)
-    const tmp = schedule[i] as number
-    schedule[i] = schedule[j]
-    schedule[j] = tmp
+/**
+ * برنامهٔ متوازنِ تأخیرهای جلسه — تخصیص دقیق به‌جای نمونه‌گیری Bernoulli:
+ * هر lag ⌊n/۳⌋ جریان دارد و باقیمانده میان lagهای متمایز پخش می‌شود؛ پس
+ * «lag غایب» ممکن نیست و بکت‌های blinkMagnitude همیشه داده دارند
+ * (GAMES-AUDIT §۳-۱). lag 1 حذف شد: با وزن ۰٫۱ در ۲۸٪ جلسات غایب بود و
+ * بکتِ ~۱تایی فقط نویز داشت — lagOneSparing کلید شرطی است.
+ * بُر با بذر جلسه قطعی است: ترتیب جریان‌ها تصادفی، سهمیه‌ها تضمین‌شده.
+ */
+export function balancedLagSchedule(totalTrials: number, seed: number): readonly number[] {
+  const base = Math.floor(totalTrials / LAGS.length)
+  const remainder = totalTrials % LAGS.length
+  const rng = new SeededRandom(seed ^ 0xab1e)
+  const schedule: number[] = []
+  for (const lag of LAGS) {
+    for (let i = 0; i < base; i += 1) schedule.push(lag)
   }
-  return schedule
+  if (remainder > 0) {
+    // جریان‌های اضافی: به lagهای متمایز — هیچ lag دو جریان بیشتر نمی‌گیرد
+    schedule.push(...rng.shuffle(LAGS).slice(0, remainder))
+  }
+  return rng.shuffle(schedule)
 }
 
 /** تنظیمات سطح دشواری: سرعت جریان از ۸ تا ~۱۲ آیتم بر ثانیه */
@@ -140,10 +146,9 @@ export const attentionalBlinkDefinition: ExerciseDefinition<
     const letters = rng.sample(LETTER_POOL, state.config.streamLength)
     // هدف اول نه خیلی زود (پایداری توجه) و نه خیلی دیر (خستگی)
     const t1Index = rng.int(3, 5)
-    // چرخهٔ برنامهٔ lag: پاس کاملِ ۱۲تایی سهمیهٔ ۴تایی هر lag را تضمین می‌کند؛
-    // مراحل اضافیِ نردبان سیاست (سطح ۲+) از ابتدای همان بُر قطعی تکرار می‌شوند
-    const schedule = lagScheduleFor(state.seed)
-    const lag = schedule[trialIndex % schedule.length] as number
+    // برنامهٔ متوازن lag برای شمار واقعی جریان‌های این جلسه — بُر قطعی با
+    // بذر جلسه؛ نردبان سیاست مرحله (۱۰ تا ۱۵ جریان) سهمیهٔ هر lag را حفظ می‌کند
+    const lag = balancedLagSchedule(state.config.totalTrials, state.seed)[trialIndex] as number
     const t2Index = t1Index + lag
     const t1 = letters[t1Index] as string
     const t2 = letters[t2Index] as string

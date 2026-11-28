@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { configForDifficulty, attentionalBlinkDefinition as def } from './engine'
+import { balancedLagSchedule, configForDifficulty, attentionalBlinkDefinition as def } from './engine'
 import type { AttentionalBlinkTrial } from './engine'
 
 const SEED = 909
@@ -54,6 +54,27 @@ describe('Attentional Blink — engine', () => {
       // lag 1 در تخصیص دقیق نیست — بکت غایب/تک‌موردی حذف شد
       expect(counts.has(1)).toBe(false)
     }
+  })
+
+  it('برنامهٔ lag برای شمار واقعی جریان‌ها متوازن و قطعی است (تفاوت سهمیه‌ها حداکثر ۱)', () => {
+    // نردبان سیاست: [۱۰، ۱۱، ۱۲، ۱۴، ۱۵] + کفِ تعداد دلخواه (۲)
+    for (const total of [2, 10, 11, 12, 14, 15]) {
+      for (const seed of [SEED, 1, 42, 777, 123456]) {
+        const schedule = balancedLagSchedule(total, seed)
+        expect(schedule).toHaveLength(total)
+        expect(balancedLagSchedule(total, seed)).toEqual(schedule)
+        const counts = [2, 3, 7].map((lag) => schedule.filter((l) => l === lag).length)
+        expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1)
+      }
+    }
+    // جلسهٔ ۱۲تایی: همان سهمیهٔ کلاسیک ۴/۴/۴
+    const twelve = balancedLagSchedule(12, SEED)
+    expect([2, 3, 7].map((lag) => twelve.filter((l) => l === lag).length)).toEqual([4, 4, 4])
+    // جلسهٔ سطح ۱ (۱۰ جریان): دیگر برشِ تصادفیِ جدول ۱۲تایی نیست — ۴/۳/۳
+    const ten = balancedLagSchedule(10, SEED)
+    const tenCounts = [2, 3, 7].map((lag) => ten.filter((l) => l === lag).length)
+    expect(tenCounts.filter((c) => c === 4)).toHaveLength(1)
+    expect(tenCounts.filter((c) => c === 3)).toHaveLength(2)
   })
 
   it('پاسخ کامل درست، ناقص و بی‌پاسخ درست ارزیابی می‌شود', () => {
@@ -125,6 +146,6 @@ describe('Attentional Blink — engine', () => {
     expect(summary.metrics['blinkMagnitude']).toBe(0)
     // با تخصیص دقیقِ فعلی جریان lag-1 نیست → کلید شرطی اصلاً منتشر نمی‌شود
     expect('lagOneSparing' in summary.metrics).toBe(false)
-    expect(summary.contentVersion).toBe('3') // v3: RT از شروع فاز پاسخ (§۲-۲ ممیزی)
+    expect(summary.contentVersion).toBe('4') // v4: برنامهٔ متوازن lag · v3: RT از شروع فاز پاسخ (§۲-۲ ممیزی)
   })
 })
