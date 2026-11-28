@@ -43,6 +43,7 @@ describe('محتوای راهنماها', () => {
 
   it.for(entries)('%s: قدم‌ها خوانا و فارسی‌اند و همهٔ قابل پیمایش‌اند', async ([id, load]) => {
     const Guide = (await load()).default
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const onFirstPlaybackEnd = vi.fn()
     render(<Guide onFirstPlaybackEnd={onFirstPlaybackEnd} />)
 
@@ -57,8 +58,16 @@ describe('محتوای راهنماها', () => {
       expect(LATIN.test(caption), `${id}: حرف لاتین در «${caption}»`).toBe(false)
       expect(STAGE_COUNT_CLAIM.test(caption), `${id}: شمار ثابت جلسه در «${caption}»`).toBe(false)
       captions.push(caption)
+      // در هر لحظه دقیقاً یک صحنه: صحنهٔ قدم‌های قبل نمانده‌اند
+      expect(screen.getAllByTestId('guide-scene'), `${id}: شمار صحنه‌ها در قدم ${step + 1}`).toHaveLength(1)
       fireEvent.click(screen.getByTestId('guide-next'))
     }
+    // کلید تکراری = صحنه‌های انباشته (باگ رأس‌شدهٔ نشست ۱۷) — نباید رخ دهد
+    expect(
+      consoleError.mock.calls.some((call) => String(call[0]).includes('same key')),
+      `${id}: هشدار کلید تکراری`,
+    ).toBe(false)
+    consoleError.mockRestore()
     // نخستین دستکاری کاربر «پایان انتظار» را یک‌بار گزارش می‌کند
     expect(onFirstPlaybackEnd).toHaveBeenCalledTimes(1)
     // قدم‌ها متن یکسان ندارند (دست‌کم سه زیرنویس مختلف) و بعد از آخر برمی‌گردد
