@@ -418,18 +418,25 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
           {customizable ? (
             <div className={styles.stageRow} data-testid="stage-count-row">
               <div className={styles.stagePresets} role="group" aria-label="پیش‌تنظیم تعداد مراحل">
-                <button
-                  type="button"
-                  className={`${styles.presetChip} ${customStages === presets.short && presets.short !== presets.standard ? styles.presetChipActive : ''}`}
-                  aria-pressed={customStages === presets.short && presets.short !== presets.standard}
-                  onClick={() => setCustomStages(presets.short === presets.standard ? null : presets.short)}
-                >
-                  کوتاه ({toFaDigits(presets.short)})
-                </button>
+                {/* «کوتاه» فقط وقتی معنا دارد که از استاندارد کمتر باشد: با
+                    استانداردِ ۲ (کفِ تعداد دلخواه) این چیپ هیچ‌وقت فعال نمی‌شد
+                    و کاربر دو گزینهٔ یکسان می‌دید (نشست ۱۷) */}
+                {presets.short < presets.standard ? (
+                  <button
+                    type="button"
+                    className={`${styles.presetChip} ${customStages === presets.short ? styles.presetChipActive : ''}`}
+                    aria-pressed={customStages === presets.short}
+                    data-testid="stage-preset-short"
+                    onClick={() => setCustomStages(presets.short)}
+                  >
+                    کوتاه ({toFaDigits(presets.short)})
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className={`${styles.presetChip} ${customStages === null || customStages === presets.standard ? styles.presetChipActive : ''}`}
                   aria-pressed={customStages === null || customStages === presets.standard}
+                  data-testid="stage-preset-standard"
                   onClick={() => setCustomStages(null)}
                 >
                   استاندارد ({toFaDigits(presets.standard)})
@@ -438,6 +445,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
                   type="button"
                   className={`${styles.presetChip} ${customStages === presets.long && presets.long !== presets.standard ? styles.presetChipActive : ''}`}
                   aria-pressed={customStages === presets.long && presets.long !== presets.standard}
+                  data-testid="stage-preset-long"
                   onClick={() => setCustomStages(presets.long)}
                 >
                   بلند ({toFaDigits(presets.long)})

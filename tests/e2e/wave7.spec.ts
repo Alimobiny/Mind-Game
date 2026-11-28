@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { startExercise, waitForResults, waitProgressAdvance } from './helpers'
+import { openExerciseFromHome, startExercise, waitForResults, waitProgressAdvance } from './helpers'
 import { trackPageErrors } from './qa-helpers'
 
 /**
@@ -12,10 +12,12 @@ test.describe('Operation Span', () => {
     const getErrors = trackPageErrors(page)
     await startExercise(page, 'دهانهٔ عملیاتی', 1)
 
-    // سطح ۱: ۳ دسته × ۳ آیتم
+    // سطح ۱: ۲ دسته؛ طول هر دسته از {۲،۳} نمونه‌گیری می‌شود (نشست ۱۷) —
+    // تا فاز بازیابی پیش می‌رویم، بدون فرضِ تعداد آیتم
     let progress = 0
     for (let set = 0; set < 2; set++) {
-      for (let item = 0; item < 3; item++) {
+      const recall = page.getByTestId('ospan-recall')
+      while (!(await recall.isVisible())) {
         const math = page.getByTestId('ospan-math')
         await expect(math).toBeVisible({ timeout: 15_000 })
         // عبارت ریاضی چپ‌به‌راست است — در راست‌چین، تفریق و تقسیم جابه‌جا
@@ -25,12 +27,14 @@ test.describe('Operation Span', () => {
         expect(await equation.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr')
         const isTrue = (await math.getAttribute('data-math-true')) === 'true'
         await page.getByTestId(isTrue ? 'ospan-judge-true' : 'ospan-judge-false').click()
-        // فلش بازخورد و نمایش واژه خودکار پیش می‌روند
+        // فلش بازخورد و نمایش واژه خودکار پیش می‌روند — تا معادلهٔ بعدی یا بازیابی
+        await expect(
+          page.locator('[data-testid="ospan-math"], [data-testid="ospan-recall"]').first(),
+        ).toBeVisible({ timeout: 15_000 })
       }
-      const recall = page.getByTestId('ospan-recall')
-      await expect(recall).toBeVisible({ timeout: 15_000 })
       const order = ((await recall.getAttribute('data-expected-order')) ?? '').split(',')
-      expect(order).toHaveLength(3)
+      expect(order.length).toBeGreaterThanOrEqual(2)
+      expect(order.length).toBeLessThanOrEqual(3)
       for (const word of order) {
         await page.locator(`[data-testid="ospan-choice"][data-word="${word}"]`).click()
       }
@@ -40,6 +44,22 @@ test.describe('Operation Span', () => {
 
     await waitForResults(page)
     expect(getErrors(), 'بدون خطای صفحه در جلسهٔ دهانهٔ عملیاتی').toEqual([])
+  })
+
+  test('پیش‌تنظیم تعداد: «کوتاه» وقتی با استاندارد یکی است نمایش داده نمی‌شود', async ({ page }) => {
+    await openExerciseFromHome(page, 'دهانهٔ عملیاتی')
+    // سطح ۱ و ۲: استاندارد ۲ دسته = کفِ تعداد دلخواه → «کوتاه» معنا ندارد
+    for (const level of ['۱', '۲'] as const) {
+      await page.getByRole('radio', { name: level, exact: true }).click()
+      await expect(page.getByTestId('stage-preset-short')).toHaveCount(0)
+      await expect(page.getByTestId('stage-preset-standard')).toHaveText('استاندارد (۲)')
+      await expect(page.getByTestId('stage-preset-long')).toHaveText('بلند (۳)')
+    }
+    // سطح ۳: استاندارد ۳ دسته → «کوتاه» واقعاً کوتاه‌تر است
+    await page.getByRole('radio', { name: '۳', exact: true }).click()
+    await expect(page.getByTestId('stage-preset-short')).toHaveText('کوتاه (۲)')
+    await expect(page.getByTestId('stage-preset-standard')).toHaveText('استاندارد (۳)')
+    await expect(page.getByTestId('stage-preset-long')).toHaveText('بلند (۴)')
   })
 })
 

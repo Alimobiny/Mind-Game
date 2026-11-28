@@ -362,7 +362,7 @@ function baseExerciseConfig(
     case TASK_SWITCHING_ID:
       return tsConfigForDifficulty(difficulty)
     // دو اسپن پیچیده: نردبان سیاست «تعداد دسته» است و به خود موتور
-    // می‌رسد تا طرح جلسه (setLengths) بازتولید شود
+    // می‌رسد تا طرح جلسه (طول نمونه‌گیری‌شدهٔ دسته‌ها) بازتولید شود
     case OPERATION_SPAN_ID:
       return ospanConfigForDifficulty(difficulty, spanSetCount ?? undefined)
     case SYMMETRY_SPAN_ID:

@@ -4,9 +4,12 @@ import {
   OSPAN_WORDS,
   operationSpanDefinition as def,
   configForDifficulty,
+  sampleSetLengths,
   setResponseWindowMs,
+  trueQuotaOf,
 } from './engine'
 import type { OperationSpanAnswer, OperationSpanState, OperationSpanTrial } from './engine'
+import { SeededRandom } from '../../../../core/randomization/seeded-random'
 
 /**
  * تست‌های دهانهٔ عملیاتی — قطعی؛ طرح جلسه یک‌جا از بذر نشست ساخته می‌شود.
@@ -40,31 +43,52 @@ function perfectAnswer(t: OperationSpanTrial): OperationSpanAnswer {
 }
 
 describe('configForDifficulty — دهانهٔ عملیاتی', () => {
-  it('نردبان دسته/عمل/زمان‌بندی + خطای بازه', () => {
+  it('نردبان بازهٔ طول/عمل/زمان‌بندی + خطای بازه', () => {
     expect(configForDifficulty(1)).toMatchObject({
-      setLengths: [3, 3, 3],
+      setLengthRange: [2, 3],
       mathOps: 2,
       reverseRecall: false,
     })
-    expect(configForDifficulty(3)).toMatchObject({ setLengths: [4, 4, 5], mathOps: 3 })
-    expect(configForDifficulty(5)).toMatchObject({ setLengths: [6, 6, 7], mathOps: 4, reverseRecall: true })
+    expect(configForDifficulty(3)).toMatchObject({ setLengthRange: [4, 5], mathOps: 3 })
+    expect(configForDifficulty(5)).toMatchObject({ setLengthRange: [6, 7], mathOps: 4, reverseRecall: true })
     expect(() => configForDifficulty(0)).toThrow(RangeError)
     expect(() => configForDifficulty(6)).toThrow(RangeError)
   })
 
-  it('بدون پارامتر setCount: الگوی سه‌دسته‌ای سطح + totalTrials هم‌ارزش', () => {
-    expect(configForDifficulty(1).totalTrials).toBe(3)
-    expect(configForDifficulty(1).setLengths).toEqual([3, 3, 3])
+  it('هر سطح از سطح قبل سخت‌تر است و سطح ۱ با ۲ و ۳ آیتم از سطح ۲ جدا می‌شود', () => {
+    // نشست ۱۷: سطح ۱ و ۲ تقریباً یکی بودند (همان عملگرها، همان تعداد دسته،
+    // تنها یک دستهٔ ۴تایی فرق داشت) — هر جفت سطح همسایه باید بازهٔ طول متفاوتی داشته باشد
+    const configs = [1, 2, 3, 4, 5].map((d) => configForDifficulty(d))
+    for (let i = 1; i < configs.length; i += 1) {
+      const prev = configs[i - 1] as ReturnType<typeof configForDifficulty>
+      const next = configs[i] as ReturnType<typeof configForDifficulty>
+      expect(next.setLengthRange[0], `کمینهٔ طول سطح ${i + 1}`).toBeGreaterThanOrEqual(prev.setLengthRange[0])
+      expect(next.setLengthRange[1], `بیشینهٔ طول سطح ${i + 1}`).toBeGreaterThanOrEqual(prev.setLengthRange[1])
+      expect(next.setLengthRange).not.toEqual(prev.setLengthRange)
+      expect(next.processingWindowMs, `پنجرهٔ محاسبهٔ سطح ${i + 1}`).toBeLessThanOrEqual(prev.processingWindowMs)
+      expect(next.memoryDisplayMs, `نمایش واژهٔ سطح ${i + 1}`).toBeLessThanOrEqual(prev.memoryDisplayMs)
+      expect(next.mathOps, `عملگرهای سطح ${i + 1}`).toBeGreaterThanOrEqual(prev.mathOps)
+    }
   })
 
-  it('پارامتر setCount (نردبان سیاست مرحله): چرخهٔ الگوی سطح + بازتولید طرح', () => {
-    // سطح ۵ با ۵ دسته: الگوی [۶,۶,۷] چرخیده → [۶,۶,۷,۶,۶]
+  it('بدون پارامتر setCount: سه دسته (پیش‌فرض موتور)', () => {
+    expect(configForDifficulty(1).totalTrials).toBe(3)
+    expect(configForDifficulty(1).setLengthRange).toEqual([2, 3])
+  })
+
+  it('پارامتر setCount (نردبان سیاست مرحله): همان تعداد دسته + بازتولید طرح', () => {
+    // سطح ۵ با ۵ دسته: هر دسته از {۶،۷} — و نه همهٔ هم‌طول
     const config = configForDifficulty(5, 5)
     expect(config.totalTrials).toBe(5)
-    expect(config.setLengths).toEqual([6, 6, 7, 6, 6])
-    // طرح کامل جلسه همان تعداد دسته را می‌سازد و جلسه در همان نقطه کامل می‌شود
     let state = def.createSession('s1', config, SEED) as OperationSpanState
     expect(state.plan).toHaveLength(5)
+    const lengths = state.plan.map((set) => set.items.length)
+    for (const length of lengths) {
+      expect(length).toBeGreaterThanOrEqual(6)
+      expect(length).toBeLessThanOrEqual(7)
+    }
+    expect(new Set(lengths).size).toBeGreaterThanOrEqual(2)
+    // طرح کامل جلسه همان تعداد دسته را می‌سازد و جلسه در همان نقطه کامل می‌شود
     for (let i = 0; i < 5; i++) {
       const next = def.nextTrial(state)
       state = next.state as OperationSpanState
@@ -75,12 +99,63 @@ describe('configForDifficulty — دهانهٔ عملیاتی', () => {
   })
 })
 
+describe('توزیع طول دسته‌ها (نشست ۱۷)', () => {
+  /** تعداد دستهٔ استاندارد هر سطح از نردبان سیاست: [۲،۲،۳،۳،۳] */
+  const LADDER = [2, 2, 3, 3, 3] as const
+  const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 13)
+
+  it('هر دسته داخل بازهٔ سطحش است و هر جلسه حداقل دو طول مختلف دارد', () => {
+    for (let level = 1; level <= 5; level += 1) {
+      const config = configForDifficulty(level, LADDER[level - 1] as number)
+      const [min, max] = config.setLengthRange
+      for (const seed of SEEDS) {
+        const lengths = (def.createSession('s', config, seed) as OperationSpanState).plan.map(
+          (set) => set.items.length,
+        )
+        expect(lengths).toHaveLength(LADDER[level - 1] as number)
+        for (const length of lengths) {
+          expect(length, `سطح ${level}: طول`).toBeGreaterThanOrEqual(min as number)
+          expect(length, `سطح ${level}: طول`).toBeLessThanOrEqual(max as number)
+        }
+        expect(new Set(lengths).size, `سطح ${level}: تنوع طول`).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+
+  it('جای دستهٔ بلند تصادفی است — همیشه آخر نمی‌آید و همیشه اول هم نمی‌آید', () => {
+    for (let level = 1; level <= 5; level += 1) {
+      const config = configForDifficulty(level, LADDER[level - 1] as number)
+      const positions = new Set<number>()
+      for (const seed of SEEDS) {
+        const lengths = (def.createSession('s', config, seed) as OperationSpanState).plan.map(
+          (set) => set.items.length,
+        )
+        positions.add(lengths.indexOf(Math.max(...lengths)))
+      }
+      expect(positions.size, `سطح ${level}: جای دستهٔ بلند`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('قطعی: بذر یکسان → طول‌های یکسان؛ sampleSetLengths مستقیم', () => {
+    const range: readonly [number, number] = [3, 4]
+    const a = sampleSetLengths(new SeededRandom(11), range, 4)
+    const b = sampleSetLengths(new SeededRandom(11), range, 4)
+    expect(a).toEqual(b)
+    // بازهٔ تک‌طول: همه هم‌طول و بی‌خطا
+    expect(sampleSetLengths(new SeededRandom(11), [3, 3], 3)).toEqual([3, 3, 3])
+    // یک دسته: تضمین تنوع اعمال نمی‌شود
+    expect(sampleSetLengths(new SeededRandom(11), range, 1)).toHaveLength(1)
+  })
+})
+
 describe('طرح جلسه', () => {
   it('ساختار هر دسته: زوج‌های محاسبه+واژه، گزینه‌های ۲N، ترتیب درست (وارونه در سطح ۵)', () => {
     const { state, config } = fullSession(3, () => null)
     expect(state.plan).toHaveLength(3)
-    state.plan.forEach((set, i) => {
-      expect(set.items).toHaveLength(config.setLengths[i] as number)
+    const [min, max] = config.setLengthRange
+    state.plan.forEach((set) => {
+      expect(set.items.length).toBeGreaterThanOrEqual(min as number)
+      expect(set.items.length).toBeLessThanOrEqual(max as number)
     })
     const d5 = fullSession(5, () => null).state
     for (const set of d5.plan) {
@@ -100,7 +175,18 @@ describe('طرح جلسه', () => {
     }
   })
 
-  it('معادله‌ها ساختار معتبر دارند و ۵۰-۵۰ درست/غلطند', () => {
+  it('معادله‌ها ساختار معتبر دارند؛ هر دسته دقیقاً نیم‌به‌نیم درست/غلط است', () => {
+    // همهٔ سطوح با تعداد دستهٔ نردبان: سهمیهٔ دقیق به‌جای شانسِ تک‌آیتمی
+    for (const difficulty of [1, 2, 3, 4, 5] as const) {
+      const config = configForDifficulty(difficulty, [2, 2, 3, 3, 3][difficulty - 1] as number)
+      let state = def.createSession('s', config, SEED) as OperationSpanState
+      for (let i = 0; i < config.totalTrials; i += 1) state = def.nextTrial(state).state as OperationSpanState
+      for (const set of state.plan) {
+        const n = set.items.length
+        const trueInSet = set.items.filter((item) => item.problem.isTrue).length
+        expect(Math.abs(trueInSet - n / 2), `سطح ${difficulty}: سهمیهٔ دسته`).toBeLessThanOrEqual(0.5)
+      }
+    }
     const { state } = fullSession(4, () => null)
     let trueCount = 0
     let total = 0
@@ -116,9 +202,18 @@ describe('طرح جلسه', () => {
         if (!isTrue) expect(shownResult).not.toBe(trueResult)
       }
     }
-    // با بذر ثابت، تعادل تقریبی ۵۰-۵۰ در ~۵۲ معادله
-    expect(trueCount).toBeGreaterThan(total * 0.3)
-    expect(trueCount).toBeLessThan(total * 0.7)
+    // سهم جلسه در حدود نصف — پاسخ ثابتِ «درست» یا «غلط» به دقت نمی‌رسد
+    expect(Math.abs(trueCount / total - 0.5)).toBeLessThan(0.1)
+  })
+
+  it('trueQuotaOf: دستهٔ زوج نصفِ دقیق؛ دستهٔ فرد گرد به بالا یا پایین', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const rng = new SeededRandom(seed)
+      expect(trueQuotaOf(rng, 4)).toBe(2)
+      expect(trueQuotaOf(rng, 6)).toBe(3)
+      const odd = trueQuotaOf(rng, 3)
+      expect(odd === 1 || odd === 2).toBe(true)
+    }
   })
 
   it('سطح ۱ و ۲ فقط جمع/تفریق؛ سطح ۴ چهار عمل', () => {
@@ -141,7 +236,7 @@ describe('طرح جلسه', () => {
 
   it('پنجرهٔ پاسخ هر دسته = مجموع پنجره‌های درون‌دسته + بازیابی', () => {
     const config = configForDifficulty(3)
-    const setLength = config.setLengths[1] as number
+    const setLength = 4
     expect(setResponseWindowMs(config, setLength)).toBe(
       setLength * (config.processingWindowMs + config.feedbackMs + config.memoryDisplayMs) +
         config.recallWindowMs,

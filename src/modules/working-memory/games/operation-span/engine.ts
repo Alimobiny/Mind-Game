@@ -78,8 +78,11 @@ export interface OspanSetPlan {
 export interface OperationSpanConfig extends ExerciseConfig {
   /** تعداد دسته‌های جلسه — هر دسته یک «مرحله» است (برای نوار پیشرفت پوسته) */
   readonly totalTrials: number
-  /** طول هر دسته — تعداد عناصر = تعداد مراحل جلسه */
-  readonly setLengths: readonly number[]
+  /**
+   * بازهٔ طول دسته [کمینه، بیشینه] — طول هر دسته در ساخت جلسه از بازهٔ
+   * سطح نمونه‌گیری می‌شود (sampleSetLengths)
+   */
+  readonly setLengthRange: readonly [number, number]
   /** ۲ = جمع/تفریق · ۳ = +ضرب · ۴ = +تقسیم */
   readonly mathOps: 2 | 3 | 4
   /** پنجرهٔ پاسخ هر قضاوت محاسبه (ms) */
@@ -113,15 +116,29 @@ export type OperationSpanAnswer = ComplexSpanSetAnswer<string> | null
 
 export const OPERATION_SPAN_ID = 'operation-span'
 export const OPERATION_SPAN_VERSION = '1.0.0'
-export const OPERATION_SPAN_CONTENT_VERSION = '3' // v3: RT از شروع فاز بازیابی سنجیده می‌شود نه شروع دسته (§۲-۲ ممیزی) · v2: بازیابی بلندتر از دسته دیگر «کامل» شمرده نمی‌شود (complex-span)
+/**
+ * ۴ = طول دسته‌ها از بازهٔ سطح نمونه‌گیری می‌شود (نه الگوی ثابت) و سطح ۱ از
+ * دسته‌های ۲ و ۳تایی شروع می‌شود — نشست ۱۷: سطح ۱ و ۲ تقریباً یکی بودند و
+ * توزیع طول تنوع نداشت؛ جلسات v3 با v4 قابل مقایسه نیستند.
+ * v3: RT از شروع فاز بازیابی سنجیده می‌شود نه شروع دسته (§۲-۲ ممیزی) · v2: بازیابی بلندتر از دسته دیگر «کامل» شمرده نمی‌شود (complex-span)
+ */
+export const OPERATION_SPAN_CONTENT_VERSION = '4'
+/** تعداد دستهٔ پیش‌فرض بدون نردبان سیاست مرحله */
+const DEFAULT_SET_COUNT = 3
+/** کفِ تعداد دسته — جلسهٔ یک‌دسته‌ای معنای «دهانه» ندارد */
+const MIN_SET_COUNT = 2
 
-/** طول دسته‌ها بر حسب دشواری ۱..۵ (۳ دسته در همهٔ سطوح؛ ۳ تا ۷ آیتم) */
-const SET_LENGTHS_BY_DIFFICULTY: readonly (readonly number[])[] = [
-  [3, 3, 3],
-  [3, 4, 3],
-  [4, 4, 5],
-  [5, 5, 6],
-  [6, 6, 7],
+/**
+ * بازهٔ طول دسته بر حسب دشواری ۱..۵ — دو طول مجاور در هر سطح که یک طول
+ * با سطح همسایه مشترک است (پیوستگی ۲ تا ۷ مثل آزمون مرجع ترنر و انگل).
+ * سطح ۱ با ۲ و ۳ آیتم واقعاً از سطح ۲ جدا می‌شود.
+ */
+const SET_LENGTH_RANGE_BY_DIFFICULTY: readonly (readonly [number, number])[] = [
+  [2, 3],
+  [3, 4],
+  [4, 5],
+  [5, 6],
+  [6, 7],
 ]
 const MATH_OPS_BY_DIFFICULTY: readonly (2 | 3 | 4)[] = [2, 2, 3, 3, 4]
 const PROCESSING_WINDOW_MS_BY_DIFFICULTY: readonly number[] = [6000, 5500, 5000, 4500, 4000]
@@ -131,38 +148,47 @@ const RECALL_WINDOW_MS_BY_DIFFICULTY: readonly number[] = [18000, 20000, 22000, 
 const REVERSE_RECALL_BY_DIFFICULTY: readonly boolean[] = [false, false, false, false, true]
 
 /**
- * چرخهٔ الگوی طول دسته‌های سطح تا رسیدن به تعداد دستهٔ هدف — سطح بالاتر
- * (نردبان سیاست مرحله) دسته‌های بیشتری می‌خواهد و الگوی طول همان سطح
- * تکرار می‌شود تا معنای سطح (۳ تا ۷ آیتم) حفظ بماند.
+ * نمونه‌گیری طول دسته‌های جلسه — هر دسته آزاد از بازهٔ سطح، با دو تضمین:
+ *  - تنوع: وقتی بازه بیش از یک طول دارد و جلسه بیش از یک دسته، همهٔ
+ *    دسته‌ها هم‌طول نمی‌شوند و جای دستهٔ بلند تصادفی است. پیش‌تر الگوی
+ *    ثابت [۳،۳] یا [۳،۴] بود: سطح ۱ هیچ تنوعی نداشت و بلندترین دسته همیشه
+ *    آخر می‌آمد؛ پیش‌تنظیم «کوتاه» هم با بریدنِ الگو همیشه دستهٔ بلند را
+ *    می‌انداخت؛
+ *  - قطعیت با بذر جلسه.
  */
-function scaleSetLengths(levelLengths: readonly number[], setCount?: number): readonly number[] {
-  if (setCount === undefined) return levelLengths
-  if (setCount < 2) {
-    throw new RangeError('تعداد دسته باید حداقل ۲ باشد')
+export function sampleSetLengths(
+  rng: SeededRandom,
+  range: readonly [number, number],
+  count: number,
+): number[] {
+  const [min, max] = range
+  const lengths = Array.from({ length: count }, () => rng.int(min, max))
+  const first = lengths[0]
+  if (count >= 2 && max > min && first !== undefined && lengths.every((l) => l === first)) {
+    // یک دستهٔ تصادفی به طول دیگری از بازه می‌رود
+    const flip = rng.int(0, count - 1)
+    const current = lengths[flip] as number
+    lengths[flip] = current === min ? max : rng.int(min, current - 1)
   }
-  return Array.from(
-    { length: setCount },
-    (_, i) => levelLengths[i % levelLengths.length] as number,
-  )
+  return lengths
 }
 
 /**
  * تنظیم سطح + تعداد دسته. setCount از نردبان سیاست مرحله می‌آید
- * (core/difficulty/stage-counts.ts)؛ بدون آن، الگوی سه‌دسته‌ای خود سطح.
+ * (core/difficulty/stage-counts.ts)؛ بدون آن، سه دسته.
  */
 export function configForDifficulty(difficulty: number, setCount?: number): OperationSpanConfig {
   if (difficulty < 1 || difficulty > 5) {
     throw new RangeError('دشواری باید بین ۱ تا ۵ باشد')
   }
+  if (setCount !== undefined && setCount < MIN_SET_COUNT) {
+    throw new RangeError('تعداد دسته باید حداقل ۲ باشد')
+  }
   const level = difficulty - 1
-  const setLengths = scaleSetLengths(
-    SET_LENGTHS_BY_DIFFICULTY[level] as readonly number[],
-    setCount,
-  )
   return {
     difficulty,
-    totalTrials: setLengths.length,
-    setLengths,
+    totalTrials: setCount ?? DEFAULT_SET_COUNT,
+    setLengthRange: SET_LENGTH_RANGE_BY_DIFFICULTY[level] as readonly [number, number],
     mathOps: MATH_OPS_BY_DIFFICULTY[level] as 2 | 3 | 4,
     processingWindowMs: PROCESSING_WINDOW_MS_BY_DIFFICULTY[level] as number,
     feedbackMs: FEEDBACK_MS_BY_DIFFICULTY[level] as number,
@@ -172,8 +198,11 @@ export function configForDifficulty(difficulty: number, setCount?: number): Oper
   }
 }
 
-/** ساخت یک مسئلهٔ تأیید محاسبه — ۵۰٪ معادله‌های درست */
-function makeProblem(rng: SeededRandom, mathOps: 2 | 3 | 4): OspanMathProblem {
+/**
+ * ساخت یک مسئلهٔ تأیید محاسبه — درست/غلط بودنش از بیرون می‌آید تا سهمیهٔ
+ * هر دسته دقیق باشد (trueQuotaOf)
+ */
+function makeProblem(rng: SeededRandom, mathOps: 2 | 3 | 4, isTrue: boolean): OspanMathProblem {
   const ops: readonly ('+' | '−' | '×' | '÷')[] =
     mathOps === 2 ? ['+', '−'] : mathOps === 3 ? ['+', '−', '×'] : ['+', '−', '×', '÷']
   const op = rng.pick(ops)
@@ -198,7 +227,7 @@ function makeProblem(rng: SeededRandom, mathOps: 2 | 3 | 4): OspanMathProblem {
     a = b * quotient
     trueResult = quotient
   }
-  if (rng.bool()) {
+  if (isTrue) {
     return { a, op, b, trueResult, shownResult: trueResult, isTrue: true }
   }
   // معادلهٔ غلط: جابه‌جایی نتیجه با اختلاف غیرصفر (و غیرمنفی)
@@ -209,15 +238,36 @@ function makeProblem(rng: SeededRandom, mathOps: 2 | 3 | 4): OspanMathProblem {
   return { a, op, b, trueResult, shownResult, isTrue: false }
 }
 
-/** ساخت طرح قطعی جلسه: برای هر دسته، زوج‌های محاسبه+واژه و جدول بازیابی */
+/**
+ * سهمیهٔ معادله‌های درست یک دسته — نصفِ دسته، در دستهٔ فرد گرد به بالا یا
+ * پایین (تصادفی با بذر). تخصیص دقیق به‌جای شانسِ تک‌آیتمی: با Bernoulli در
+ * جلسه‌های دو‌دسته‌ایِ کوچک، یک جلسه ۷۰٪ معادلهٔ درست می‌گرفت و پاسخ همیشه-
+ * «درست» هم به دقت می‌رسید (نشست ۱۷).
+ */
+export function trueQuotaOf(rng: SeededRandom, setLength: number): number {
+  const half = setLength / 2
+  return Number.isInteger(half) ? half : rng.bool() ? Math.ceil(half) : Math.floor(half)
+}
+
+/** ساخت طرح قطعی جلسه: طول دسته‌ها نمونه‌گیری، سپس زوج‌های محاسبه+واژه و جدول بازیابی */
 function buildPlan(config: OperationSpanConfig, seed: number): OspanSetPlan[] {
   const rng = new SeededRandom(seed)
-  return config.setLengths.map((setLength, setIndex) => {
+  const setLengths = sampleSetLengths(rng, config.setLengthRange, config.totalTrials)
+  return setLengths.map((setLength, setIndex) => {
     // واژه‌های یکتا برای دسته: setLength هدف + setLength حواس‌پرتی
     const words = rng.sample(OSPAN_WORDS, setLength * 2)
     const targets = words.slice(0, setLength)
     const distractors = words.slice(setLength)
-    const items: OspanItem[] = targets.map((word) => ({ problem: makeProblem(rng, config.mathOps), word }))
+    // سهمیهٔ دقیق معادله‌های درست/غلط — جای‌ها بُر می‌خورد
+    const trueCount = trueQuotaOf(rng, setLength)
+    const truths = rng.shuffle([
+      ...Array.from({ length: trueCount }, () => true),
+      ...Array.from({ length: setLength - trueCount }, () => false),
+    ])
+    const items: OspanItem[] = targets.map((word, i) => ({
+      problem: makeProblem(rng, config.mathOps, truths[i] === true),
+      word,
+    }))
     const recallChoices = rng.shuffle([...targets, ...distractors])
     const expectedRecall = config.reverseRecall ? [...targets].reverse() : [...targets]
     return { setIndex, items, recallChoices, expectedRecall, reverseRecall: config.reverseRecall }
