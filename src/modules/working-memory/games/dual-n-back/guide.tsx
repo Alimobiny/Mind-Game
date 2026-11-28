@@ -139,15 +139,15 @@ function DualScene({
         {auditory ? 'نشان بلندگو یعنی این‌جا یک صدا پخش می‌شود. ' : ''}
         {'کارت سمت راست، گامِ همین حالا است.'}
       </GuideNote>
-      <div className={styles.buttonRow}>
+      <div className={guideStyles.demoButtons}>
         <GuideDemo
-          className={`${styles.matchButton} ${styles.matchLetter} ${phase.pressed === 'letter' ? styles.matchClaimed : ''}`}
+          className={`${guideStyles.demoButton} ${styles.matchLetter} ${phase.pressed === 'letter' ? styles.matchClaimed : ''}`}
           picked={phase.pressed === 'letter'}
         >
           {phase.pressed === 'letter' ? 'ثبت شد' : auditory ? 'تطبیق صدا' : 'تطبیق حرف'}
         </GuideDemo>
         <GuideDemo
-          className={`${styles.matchButton} ${styles.matchCell} ${phase.pressed === 'cell' ? styles.matchClaimed : ''}`}
+          className={`${guideStyles.demoButton} ${styles.matchCell} ${phase.pressed === 'cell' ? styles.matchClaimed : ''}`}
           picked={phase.pressed === 'cell'}
         >
           {phase.pressed === 'cell' ? 'ثبت شد' : 'تطبیق مکان'}

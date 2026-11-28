@@ -30,9 +30,13 @@
 }
 
 /* صحنه — ظاهر واقعی بازی با کلاس‌های خودش؛ حداقل ارتفاع ثابت تا با
-   تعویض قدم پرش چیدمان نزند. جهت از ریشهٔ راست‌چین اپ ارث می‌رسد */
+   تعویض قدم پرش چیدمان نزند. جهت از ریشهٔ راست‌چین اپ ارث می‌رسد.
+   ستونِ minmax(0, 1fr): عرض ستون دقیقاً قاب است — با ستونِ خودکار، عرض به
+   اندازهٔ بلندترین خطِ محتوا باز می‌شد و روی گوشی متن صحنه از دو طرف
+   بریده می‌شد (نشست ۱۷؛ نگهبان: guide.spec) */
 .scene {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 200px;
   padding: var(--space-4);
@@ -89,6 +93,7 @@
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 

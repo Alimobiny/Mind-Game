@@ -58,6 +58,41 @@ describe('GameGuide — پخش‌کنندهٔ راهنما', () => {
     expect(caption()).toBe('قدم یک')
   })
 
+  it('در هر لحظه دقیقاً یک صحنه و یک زیرنویس هست — قدم‌ها روی‌هم انباشته نمی‌شوند', () => {
+    vi.useFakeTimers()
+    // با کلیدهای یکسان برای صحنه و زیرنویس، React صحنهٔ قدیمی را حذف نمی‌کرد و
+    // همهٔ صحنه‌ها روی‌هم چیده می‌شدند (باگ رأس‌شده: همهٔ تست‌ها سبز بودند چون
+    // هیچ‌کدام شمار صحنه را نمی‌سنجید). هشدار کلید تکراری هم نباید چاپ شود.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    render(<GameGuide steps={STEPS} />)
+    const expectSingle = (expectedStep: number) => {
+      const guide = screen.getByTestId('game-guide')
+      expect(screen.getAllByTestId('guide-scene')).toHaveLength(1)
+      expect(screen.getAllByTestId('guide-caption')).toHaveLength(1)
+      // ساختار ثابت: سربرگ، صحنه، زیرنویس، کنترل‌ها
+      expect(guide.children).toHaveLength(4)
+      expect(guide.getAttribute('data-step')).toBe(String(expectedStep))
+    }
+    expectSingle(0)
+    for (let step = 1; step < STEPS.length; step += 1) {
+      fireEvent.click(screen.getByTestId('guide-next'))
+      expectSingle(step)
+    }
+    // قدم بعد از آخر → بازگشت به قدم یک، همچنان یک صحنه
+    fireEvent.click(screen.getByTestId('guide-next'))
+    expectSingle(0)
+    // پخش خودکار هم انباشته نمی‌کند
+    fireEvent.click(screen.getByTestId('guide-toggle'))
+    playStep()
+    expectSingle(1)
+    playStep()
+    expectSingle(2)
+    playStep()
+    expectSingle(0)
+    expect(consoleError.mock.calls.some((call) => String(call[0]).includes('same key'))).toBe(false)
+    consoleError.mockRestore()
+  })
+
   it('«توقف» پخش را نگه می‌دارد و «قدم بعد» دستی جلو می‌برد', () => {
     vi.useFakeTimers()
     const onFirstPlaybackEnd = vi.fn()

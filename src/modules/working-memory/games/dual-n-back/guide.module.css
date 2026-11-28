@@ -10,6 +10,9 @@
   justify-content: center;
   gap: var(--space-2);
   direction: ltr;
+  /* روی گوشی: کارت‌ها به ردیف دوم می‌روند، بیرون از قاب نمی‌زنند */
+  max-width: 100%;
+  min-width: 0;
 }
 
 .card {
@@ -87,4 +90,32 @@
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+}
+
+/* ردیف دکمه‌های نمایشی راهنما — از دکمهٔ واقعی جدا: دکمهٔ واقعی
+   min-width: min(42vw, 180px) دارد و در قاب صحنهٔ راهنما روی گوشی جا
+   نمی‌شد و صحنه را ۳۳px سرریز می‌کرد (نگهبان: guide.spec). شکل دکمهٔ
+   واقعی (رنگ جریان از matchLetter/matchCell، حالت «ثبت شد» از
+   matchClaimed) حفظ می‌شود */
+.demoButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.demoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(48px, var(--tap-target, 48px));
+  padding: 12px 16px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #082f49;
 }

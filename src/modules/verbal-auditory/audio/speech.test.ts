@@ -166,7 +166,7 @@ describe('فهرست صداها دیر می‌آید (voiceschanged)', () => {
     expect(alsoArrived).toHaveBeenCalledTimes(1)
   })
 
-  it('whenVoicesResolved: بدون رسیدن صداها، با انقضای مهلت حل می‌شود', async () => {
+  it('whenVoicesResolved: بدون رسیدن صداها، با انقضای مهلت حل می‌شود و تصمیم «بی‌صدا» قطعی می‌شود', async () => {
     vi.useFakeTimers()
     stubSpeech([])
     const speech = createSpeechController()
@@ -176,6 +176,9 @@ describe('فهرست صداها دیر می‌آید (voiceschanged)', () => {
     expect(done).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
     expect(done).toHaveBeenCalledTimes(1)
+    // پس از انقضای مهلت، تصمیم قطعی است: دیگر «در حال بررسی» نمی‌ماند
+    expect(speech.voicesResolved).toBe(true)
+    expect(speech.letterVoiceTier).toBe('none')
   })
 })
 

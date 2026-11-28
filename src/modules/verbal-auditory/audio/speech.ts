@@ -180,7 +180,21 @@ export function createSpeechController(sync = true): SpeechController {
           window.clearTimeout(timer)
           resolve()
         }
-        const timer = window.setTimeout(finish, timeoutMs)
+        const timer = window.setTimeout(() => {
+          // انقضای مهلت = تصمیم «بی‌صدا» قطعی است: بعضی مرورگرها هرگز
+          // voiceschanged نمی‌فرستند و اگر این‌جا حل نشویم، نشان وضعیت
+          // برای همیشه روی «در حال بررسی» می‌ماند (نگهبان: guide.spec)
+          if (!resolved) {
+            resolveVoice()
+            if (!resolved) {
+              persianVoice = null
+              latinVoice = null
+              resolved = true
+              release()
+            }
+          }
+          finish()
+        }, timeoutMs)
         void resolvedPromise.then(finish)
       })
     },

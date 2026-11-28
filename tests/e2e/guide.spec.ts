@@ -91,12 +91,72 @@ test.describe('راهنمای بصری روی دستورالعمل', () => {
     expect(((await notice.textContent()) ?? '').length).toBeGreaterThan(20)
 
     // راهنما با جریان صدا: دکمهٔ «تطبیق صدا» در صحنه دیده می‌شود
+    // (قدم ۱ — در قدم تطبیق، همان دکمه «ثبت شد» نشان می‌دهد)
     const guide = page.getByTestId('game-guide')
     await expect(guide).toBeVisible({ timeout: 15_000 })
-    await page.getByTestId('guide-next').click()
-    await page.getByTestId('guide-next').click()
     await page.getByTestId('guide-next').click()
     await expect(guide).toContainText('تطبیق صدا')
     expect(getErrors()).toEqual([])
   })
+})
+
+test.describe('چیدمان راهنما در اندازهٔ گوشی (۳۹۰×۸۴۴)', () => {
+  /**
+   * نگهبان چیدمان — دو باگِ رأس‌شدهٔ نشست ۱۷ که هیچ تستی نمی‌گرفت:
+   *  ۱) کلید تکراری صحنه/زیرنویس ⇒ صحنه‌ها روی‌هم انباشته می‌شدند؛
+   *  ۲) ستونِ خودکارِ شبکهٔ صحنه به اندازهٔ بلندترین خط باز می‌شد ⇒ متن
+   *     صحنه روی گوشی از دو طرف بریده می‌شد.
+   * jsdom چیدمان ندارد؛ نگهبان واحد شمار صحنه را می‌سنجد و این‌جا
+   * سرریزِ واقعی در مرورگر.
+   */
+  const GAMES: readonly { readonly name: RegExp }[] = [
+    { name: /^ان-بک(?! دوگانه)/ },
+    { name: /^ان-بک دوگانه(?!.*شنیداری)/ },
+    { name: /ان-بک دوگانهٔ شنیداری/ },
+    { name: /دهانهٔ عملیاتی/ },
+    { name: /دهانهٔ جاری/ },
+    { name: /^توالی اعداد/ },
+    { name: /^بلندخوانی/ },
+    { name: /پلک توجه/ },
+  ]
+
+  for (const game of GAMES) {
+    test(`${game.name.source}: در هر قدم یک صحنه، بدون سرریز و بدون متن بریده`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await openInstructions(page, game.name)
+
+      const guide = page.getByTestId('game-guide')
+      await expect(guide).toBeVisible({ timeout: 15_000 })
+      const steps = Number(await guide.getAttribute('data-steps'))
+      expect(steps).toBeGreaterThanOrEqual(3)
+
+      for (let step = 0; step < steps + 1; step += 1) {
+        // در هر لحظه دقیقاً یک صحنه — انباشته‌شدن = باگ کلید تکراری
+        expect(await page.getByTestId('guide-scene').count(), `قدم ${step + 1}: شمار صحنه‌ها`).toBe(1)
+        expect(await page.getByTestId('guide-caption').count()).toBe(1)
+
+        // بدون سرریز افقی صفحه و بدون متنِ بریده در صحنه
+        const layout = await page.evaluate(() => ({
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          sceneOverflow: (() => {
+            const scene = document.querySelector('[data-testid="guide-scene"]')
+            return scene ? scene.scrollWidth - scene.clientWidth : 0
+          })(),
+          captionOverflow: (() => {
+            const caption = document.querySelector('[data-testid="guide-caption"]')
+            return caption ? caption.scrollWidth - caption.clientWidth : 0
+          })(),
+        }))
+        expect(layout.pageOverflow, 'سرریز افقی صفحه').toBeLessThanOrEqual(0)
+        expect(layout.sceneOverflow, 'متن/محتوای بریده در صحنه').toBeLessThanOrEqual(0)
+        expect(layout.captionOverflow, 'زیرنویس بریده').toBeLessThanOrEqual(0)
+
+        // دکمه‌های کنترل تک‌خطی‌اند (مینیمم ۴۰px؛ دوه‌خطی ≈ ۵۶px)
+        const nextBox = await page.getByTestId('guide-next').boundingBox()
+        expect(nextBox?.height, 'ارتفاع دکمهٔ «قدم بعد»').toBeLessThanOrEqual(46)
+
+        await page.getByTestId('guide-next').click()
+      }
+    })
+  }
 })

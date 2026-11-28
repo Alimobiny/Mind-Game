@@ -7,6 +7,9 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
+  /* هرگز از قاب صحنه عریض‌تر نشود: متن‌ها و ردیف‌ها داخل عرض می‌شکنند */
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* ردیف چپ‌به‌راست — توالی‌های زمانی: قدیمی‌ترین در چپ، تازه‌ترین در راست */
@@ -81,6 +84,7 @@
 }
 
 .note {
+  max-width: 100%;
   font-size: 0.8rem;
   line-height: 1.7;
   color: var(--color-text-muted);

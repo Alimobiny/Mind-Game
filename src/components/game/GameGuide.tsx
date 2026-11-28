@@ -126,11 +126,14 @@ export function GameGuide({ steps, onFirstPlaybackEnd }: GameGuideProps) {
           {toFaDigits(index + 1)} از {toFaDigits(count)}
         </span>
       </div>
-      {/* key=index: صحنهٔ هر قدم تازه نصب می‌شود تا انیمیشن ورودِ عناصرش بازپخش شود */}
-      <div className={styles.scene} key={index}>
+      {/* هر قدم: صحنه و زیرنویس تازه نصب می‌شوند (انیمیشن ورود بازپخش شود).
+          کلیدها باید بین خواهر-برادرها یکتا باشند: با کلیدِ یکسان برای صحنه
+          و زیرنویس، React صحنهٔ قدیمی را حذف نمی‌کرد و صحنه‌ها روی‌هم
+          انباشته می‌شدند (باگ رأس‌شدهٔ نشست ۱۷؛ نگهبان: GameGuide.test) */}
+      <div className={styles.scene} key={`scene-${index}`} data-testid="guide-scene">
         {step.scene}
       </div>
-      <p className={styles.caption} key={index} data-testid="guide-caption">
+      <p className={styles.caption} key={`caption-${index}`} data-testid="guide-caption">
         {step.caption}
       </p>
       <div className={styles.controls}>
