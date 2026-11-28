@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const MEMORISE_GRID_META_FA: ExerciseMeta = {
   id: 'memorise-grid',
   nameFa: 'شبکه حافظه',
-  descriptionFa: 'مکان خانه‌های روشن شبکه را به خاطر بسپار و همان‌ها را انتخاب کن.',
+  descriptionFa:
+    'چند خانه از یک جدول روشن می‌شود. مکانشان را به خاطر بسپار و بعد همان‌ها را انتخاب کن.',
   domain: 'visual-spatial',
   exerciseType: 'spatial',
   family: 'grid-span',
@@ -18,16 +19,16 @@ export const MEMORISE_GRID_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '2',
   instructionsFa: [
-    'چند خانه از شبکه کوتاه روشن می‌شوند.',
+    'چند خانه از جدول کوتاه روشن می‌شود.',
     'مکان آن‌ها را به خاطر بسپار.',
-    'پس از خاموش‌شدن، همان خانه‌ها را انتخاب و تأیید کن.',
-    '۱۰ مرحله در هر جلسه؛ شبکه بزرگ‌تر و خانه‌های بیشتر با سطح بالاتر.',
+    'بعد از خاموش‌شدن، همان خانه‌ها را بزن و «تأیید» را بزن.',
+    'در سطح‌های بالاتر جدول بزرگ‌تر و خانه‌ها بیشتر می‌شود.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 8,
   metricLabelsFa: {
-    meanOverlapRate: 'میانگین خانه‌های به‌خاطرسپرده‌شده (٪)',
-    gridSize: 'ابعاد شبکه',
+    meanOverlapRate: 'میانگین خانه‌های درست (٪)',
+    gridSize: 'اندازهٔ جدول',
     activeCells: 'تعداد خانه‌های هدف',
   },
 }

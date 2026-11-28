@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const WORD_MEMORY_META_FA: ExerciseMeta = {
   id: 'word-memory',
   nameFa: 'حافظه واژه‌ها',
-  descriptionFa: 'کلمات را یکی‌یکی به خاطر بسپار و همان‌ها را از میان واژه‌های جدید پیدا کن.',
+  descriptionFa:
+    'چند واژه یکی‌یکی می‌آیند. بعد از محو شدن، همان‌ها را از بین واژه‌های بیشتر پیدا کن.',
   domain: 'verbal-auditory',
   exerciseType: 'verbal',
   family: 'word-list',
@@ -18,17 +19,17 @@ export const WORD_MEMORY_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '2',
   instructionsFa: [
-    'چند کلمه یکی‌یکی و به‌ترتیب نمایش داده می‌شوند.',
-    'آن‌ها را به خاطر بسپار.',
-    'پس از پنهان‌شدن، از میان ۲ برابر کلمه، فقط همان‌هایی که دیدی را انتخاب کن.',
-    '۶ مرحله در هر جلسه؛ با بالا رفتن سطح، تعداد کلمات بیشتر و زمان کمتر می‌شود.',
+    'چند واژه یکی‌یکی و به ترتیب می‌آیند.',
+    'همه را به خاطر بسپار.',
+    'بعد از محو شدن، فهرستی دو برابر می‌آید. فقط واژه‌هایی را انتخاب کن که دیدی و «تأیید» را بزن.',
+    'در سطح‌های بالاتر واژه‌ها بیشتر و زمان کمتر می‌شود.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 3,
   metricLabelsFa: {
     hits: 'کلمات به‌یادآورده‌شده',
-    falseAlarms: 'کلمات نابجا انتخاب‌شده',
-    missedWords: 'کلمات ازقلم‌افتاده',
-    meanRecallRate: 'میانگین بازیابی (٪)',
+    falseAlarms: 'واژه‌های نابجا انتخاب‌شده',
+    missedWords: 'واژه‌های از دست رفته',
+    meanRecallRate: 'میانگین واژه‌های به‌یادآورده‌شده (٪)',
   },
 }

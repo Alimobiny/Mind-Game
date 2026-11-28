@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const SYLLABLE_COUNTING_META_FA: ExerciseMeta = {
   id: 'syllable-counting',
   nameFa: 'شمارش هجا',
-  descriptionFa: 'تعداد هجای جمله را بشمار و با صفحه‌کلید وارد کن.',
+  descriptionFa:
+    'یک جمله می‌آید. تعداد هجاهایش را بشمار و عدد را بنویس.',
   domain: 'verbal-auditory',
   exerciseType: 'verbal',
   family: 'phonological-awareness',
@@ -18,15 +19,15 @@ export const SYLLABLE_COUNTING_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '1',
   instructionsFa: [
-    'یک جمله فارسی نمایش داده می‌شود.',
-    'تعداد هجاهای جمله را بشمار (واژه‌به‌واژه بلند بخوان کمک می‌کند).',
-    'عدد را با صفحه‌کلید وارد و تأیید کن.',
-    '۱۲ جمله در هر جلسه؛ با بالا رفتن سطح، جمله‌ها طولانی‌تر می‌شوند.',
+    'یک جملهٔ فارسی روی صفحه می‌آید.',
+    'تعداد هجاهای جمله را بشمار. اگر واژه‌به‌واژه بلند بخوانی راحت‌تر است.',
+    'عدد را با صفحه‌کلید بنویس و «تأیید» را بزن.',
+    'در سطح‌های بالاتر جمله‌ها بلندتر می‌شوند.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 6,
   metricLabelsFa: {
-    meanAbsoluteError: 'میانگین خطای مطلق (هجا)',
+    meanAbsoluteError: 'میانگین فاصلهٔ جواب از جواب درست (هجا)',
     exactAnswerRate: 'درصد پاسخ دقیق (٪)',
   },
 }

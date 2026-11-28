@@ -31,7 +31,7 @@ export const ATTENTIONAL_BLINK_META_FA: ExerciseMeta = {
     t1Accuracy: 'تشخیص هدف اول (٪)',
     t2Accuracy: 'تشخیص هدف دوم (٪)',
     t2GivenT1Accuracy: 'تشخیص هدف دوم وقتی هدف اول درست بوده (٪)',
-    blinkMagnitude: 'اندازهٔ پلک: برتری تأخیر ۷ بر تأخیر ۳ (واحد درصد)',
-    lagOneSparing: 'سهیم‌شدن تأخیر ۱ (واحد درصد)',
+    blinkMagnitude: 'اندازهٔ پلک: اختلاف دیدن حرف سبز در فاصلهٔ بلند و کوتاه (واحد درصد)',
+    lagOneSparing: 'برتری فاصلهٔ یک‌گامی (واحد درصد)',
   },
 }

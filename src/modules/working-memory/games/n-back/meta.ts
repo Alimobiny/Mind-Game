@@ -29,10 +29,10 @@ export const NBACK_META_FA: ExerciseMeta = {
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 25,
   metricLabelsFa: {
-    hits: 'تطبیق‌های درست (hit)',
-    misses: 'اهداف ازقلم‌افتاده (miss)',
-    falseAlarms: 'تطبیق‌های نابجا (false alarm)',
+    hits: 'تطبیق‌های درست',
+    misses: 'تطبیق‌های از دست رفته',
+    falseAlarms: 'تطبیق‌های نابجا',
     correctRejections: 'خودداری‌های درست',
-    dPrime: 'حساسیت d′ (loglinear)',
+    dPrime: 'حساسیت تشخیص تطبیق',
   },
 }

@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const NUMBER_SEQUENCE_META_FA: ExerciseMeta = {
   id: 'number-sequence',
   nameFa: 'توالی اعداد',
-  descriptionFa: 'ارقام یکی‌یکی نمایش داده می‌شوند؛ باید همان ترتیب را از حافظه بازسازی کنی.',
+  descriptionFa:
+    'ارقام یکی‌یکی می‌آیند و محو می‌شوند. همان‌ها را به همان ترتیب از چپ به راست بنویس.',
   domain: 'working-memory',
   exerciseType: 'numeric',
   family: 'digit-span',
@@ -18,10 +19,10 @@ export const NUMBER_SEQUENCE_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '2',
   instructionsFa: [
-    'ارقام به‌ترتیب و یکی‌یکی روی صفحه ظاهر می‌شوند.',
-    'توالی را به همان ترتیب به خاطر بسپار.',
-    'پس از پنهان‌شدن ارقام، همان ترتیب را با صفحه‌کلید وارد کن.',
-    '۱۰ مرحله در هر جلسه؛ با بالا رفتن سطح، توالی طولانی‌تر و سریع‌تر می‌شود.',
+    'ارقام یکی‌یکی و به ترتیب وسط صفحه می‌آیند و محو می‌شوند.',
+    'ترتیبشان را به خاطر بسپار.',
+    'وقتی تمام شد، همان‌ها را با صفحه‌کلید به همان ترتیب وارد کن. رقم اول در جای اول می‌نشیند، از چپ به راست.',
+    'در سطح‌های بالاتر توالی بلندتر می‌شود و هر رقم کمتر می‌ماند.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 9,

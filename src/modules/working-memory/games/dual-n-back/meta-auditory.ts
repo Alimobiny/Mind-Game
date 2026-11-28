@@ -32,14 +32,14 @@ export const DUAL_NBACK_AUDITORY_META_FA: ExerciseMeta = {
   plannedTrials: 24,
   metricLabelsFa: {
     letterHits: 'تطبیق‌های درستِ حرف شنیده‌شده',
-    letterMisses: 'اهداف حرف ازقلم‌افتاده',
+    letterMisses: 'حرف‌های شنیده‌شدهٔ تطبیقی از دست رفته',
     letterFalseAlarms: 'تطبیق‌های نابجای حرف',
     letterCorrectRejections: 'خودداری‌های درستِ حرف',
     cellHits: 'تطبیق‌های درستِ مکان',
-    cellMisses: 'اهداف مکان ازقلم‌افتاده',
+    cellMisses: 'مکان‌های تطبیقی از دست رفته',
     cellFalseAlarms: 'تطبیق‌های نابجای مکان',
     cellCorrectRejections: 'خودداری‌های درستِ مکان',
-    dPrimeLetter: 'حساسیت d′ جریان حرف (loglinear)',
-    dPrimeCell: 'حساسیت d′ جریان مکان (loglinear)',
+    dPrimeLetter: 'حساسیت تشخیص در جریان صدا',
+    dPrimeCell: 'حساسیت تشخیص در جریان مکان',
   },
 }

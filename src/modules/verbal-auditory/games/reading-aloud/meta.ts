@@ -9,7 +9,7 @@ export const READING_ALOUD_META_FA: ExerciseMeta = {
   id: 'reading-aloud',
   nameFa: 'بلندخوانی',
   descriptionFa:
-    'متن کوتاه را با صدای بلند بخوان؛ سرعت خواندنت زمان‌گیری و فهمت با سؤال‌های همان متن سنجیده می‌شود.',
+    'یک متن کوتاه را با صدای بلند بخوان. سرعت خواندنت زمان‌گیری می‌شود و بعد دو سؤال از همان متن می‌آید تا ببینیم چقدر متوجه شدی.',
   domain: 'verbal-auditory',
   exerciseType: 'verbal',
   family: 'repeated-reading',

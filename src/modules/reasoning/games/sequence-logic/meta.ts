@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const SEQUENCE_LOGIC_META_FA: ExerciseMeta = {
   id: 'sequence-logic',
   nameFa: 'منطق توالی',
-  descriptionFa: 'قاعده پنهان توالی اعداد را کشف کن و عدد بعدی را انتخاب کن.',
+  descriptionFa:
+    'چند عدد با قاعده‌ای پنهان پشت‌سرهم آمده‌اند. قاعده را بفهم و عدد بعدی را انتخاب کن.',
   domain: 'reasoning',
   exerciseType: 'logic',
   family: 'number-series',
@@ -18,15 +19,15 @@ export const SEQUENCE_LOGIC_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '1',
   instructionsFa: [
-    'توالی‌ای از اعداد با قاعده‌ای پنهان نمایش داده می‌شود.',
-    'قاعده را کشف کن (جمعی، ضربی، متناوب و…).',
-    'عدد بعدی را از میان ۴ گزینه انتخاب کن.',
-    '۱۲ سؤال در هر جلسه؛ با بالا رفتن سطح، قاعده‌ها پیچیده‌تر می‌شوند.',
+    'یک رشتهٔ عدد می‌آید، مثلاً ۲، ۴، ۶، ۸.',
+    'ببین اعداد با چه قاعده‌ای جلو رفته‌اند: جمع، ضرب، یا یکی‌درمیان.',
+    'عدد بعدی را از بین چهار گزینه انتخاب کن.',
+    'در سطح‌های بالاتر قاعده‌ها سخت‌تر می‌شوند.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 6,
   metricLabelsFa: {
-    difficultyWeightedScore: 'امتیاز وزن‌دار سطح',
+    difficultyWeightedScore: 'امتیاز با احتساب سطح',
     avgShownLength: 'میانگین طول توالی',
   },
 }

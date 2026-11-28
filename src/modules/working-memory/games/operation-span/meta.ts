@@ -30,11 +30,11 @@ export const OPERATION_SPAN_META_FA: ExerciseMeta = {
   plannedTrials: 2,
   metricLabelsFa: {
     setsCompleted: 'دسته‌های انجام‌شده',
-    partialCreditUnitScore: 'امتیاز اعتبار جزئی (٪)',
+    partialCreditUnitScore: 'واژه‌های درست در جای درست (٪)',
     mathAccuracy: 'دقت محاسبه (٪)',
     recallInOrderRate: 'دسته‌های کامل و به‌ترتیب (٪)',
     orderErrors: 'خطای ترتیب',
-    intrusionErrors: 'خطای تجاوز (واژهٔ نابجا)',
-    invalidSessionFlag: 'جلسهٔ بی‌اعتبار (۱ = دقت محاسبه زیر ۸۵٪)',
+    intrusionErrors: 'انتخاب واژهٔ نابجا',
+    invalidSessionFlag: 'کنار گذاشته‌شدن جلسه (۱ = بیشتر معادله‌ها غلط)',
   },
 }

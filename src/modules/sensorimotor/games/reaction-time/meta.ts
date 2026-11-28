@@ -8,7 +8,8 @@ import type { ExerciseMeta } from '../../../../core/registry/game-registry'
 export const REACTION_TIME_META_FA: ExerciseMeta = {
   id: 'reaction-time',
   nameFa: 'زمان واکنش',
-  descriptionFa: 'به محض ظاهرشدن دایره، هرچه سریع‌تر بزن؛ زودتر از موعد نزن.',
+  descriptionFa:
+    'صبر کن تا دایره ظاهر شود و همان لحظه بزن. زودتر از موعد نزن.',
   domain: 'sensorimotor',
   exerciseType: 'reaction',
   family: 'reaction-time',
@@ -18,10 +19,10 @@ export const REACTION_TIME_META_FA: ExerciseMeta = {
   version: '1.0.0',
   contentVersion: '2',
   instructionsFa: [
-    'پس از شروع، صفحه ساکت می‌ماند — صبر کن.',
-    'به محض ظاهرشدن دایره درخشان، سریع بزن.',
-    'زدنِ پیش از ظاهرشدن محرک، «پیش‌دستی» ثبت می‌شود.',
-    '۱۰ محرک در هر جلسه؛ میانه و بهترین زمان واکنشت گزارش می‌شود.',
+    'بعد از شروع، صفحه ساکت می‌ماند. صبر کن.',
+    'همان لحظه که دایره درخشان ظاهر شد، سریع بزن.',
+    'اگر پیش از ظاهرشدن دایره بزنی، «زودهنگام» ثبت می‌شود.',
+    'میانه و بهترین زمان واکنشت گزارش می‌شود.',
   ],
   difficultyLevels: [1, 2, 3, 4, 5],
   plannedTrials: 10,
@@ -29,7 +30,7 @@ export const REACTION_TIME_META_FA: ExerciseMeta = {
     medianReactionTimeMs: 'میانه زمان واکنش (میلی‌ثانیه)',
     bestReactionTimeMs: 'بهترین زمان واکنش (میلی‌ثانیه)',
     meanReactionTimeMs: 'میانگین زمان واکنش (میلی‌ثانیه)',
-    anticipationErrors: 'خطای پیش‌دستی',
+    anticipationErrors: 'زدن پیش از ظاهرشدن دایره',
     tooSlowErrors: 'پاسخ دیرهنگام',
   },
 }

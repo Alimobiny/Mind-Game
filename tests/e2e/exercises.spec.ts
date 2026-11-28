@@ -143,8 +143,8 @@ test.describe('Go / No-Go', () => {
     }
 
     await waitForResults(page)
-    // متریک‌های اختصاصی نمایش داده می‌شوند
-    await expect(page.getByText('خطای ارتکاب (واکنش به مربع)').first()).toBeVisible()
+    // متریک‌های اختصاصی نمایش داده می‌شوند — با برچسب‌های زبان ساده (نشست ۱۷)
+    await expect(page.getByText('زدن روی مربع (که نباید می‌زدی)').first()).toBeVisible()
     await expect(page.getByText('میانه واکنش به دایره (میلی‌ثانیه)').first()).toBeVisible()
   })
 })
