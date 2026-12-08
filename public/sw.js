@@ -5,7 +5,7 @@
 // نسخهٔ کش: با هر تغییر معنادار، عدد VERSION را بالا ببرید تا activate
 // کش قدیمی را پاک کند.
 
-const CACHE_VERSION = 'mind-game-v7'
+const CACHE_VERSION = 'mind-game-v8'
 const CACHE_NAME = CACHE_VERSION
 
 self.addEventListener('install', (event) => {

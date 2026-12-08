@@ -17,7 +17,7 @@ export const SYLLABLE_COUNTING_META_FA: ExerciseMeta = {
   keywordsFa: ['هجا', 'آگاهی واجی', 'شمارش هجاهای جمله'],
   effects: ['verbal-auditory', 'processing-speed'],
   version: '1.0.0',
-  contentVersion: '1',
+  contentVersion: '2',
   instructionsFa: [
     'یک جملهٔ فارسی روی صفحه می‌آید.',
     'تعداد هجاهای جمله را بشمار. اگر واژه‌به‌واژه بلند بخوانی راحت‌تر است.',

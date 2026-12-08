@@ -17,7 +17,7 @@ export const READING_ALOUD_META_FA: ExerciseMeta = {
   keywordsFa: ['بلند خواندن', 'روان خوانی', 'سرعت خواندن'],
   effects: ['verbal-auditory'],
   version: '1.0.0',
-  contentVersion: '4',
+  contentVersion: '5',
   instructionsFa: [
     'متن که روی صفحه ظاهر شد، زمان‌سنج خودکار شروع می‌شود — همین حالا متن را با صدای بلند بخوان.',
     'میکروفونی در کار نیست؛ وقتی به آخر متن رسیدی، دکمهٔ «خواندم» را بزن.',

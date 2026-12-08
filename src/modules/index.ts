@@ -287,6 +287,12 @@ function withPolicyStageCount(config: StageCountConfig, stageCount: number | nul
  */
 export interface CreateExerciseConfigOptions {
   readonly stageCount?: number
+  /**
+   * حافظهٔ «دیده‌شده‌ها» (نشست ۱۸) — متن محرک‌های دیده‌شده در جلسه‌های
+   * اخیر همین سطح، از رویدادهای خام مراحل. فقط بازی‌های دارای بانک متن
+   * (بلندخوانی، شمارش هجا) آن را به کار می‌برند؛ نبودش = رفتار پیشین.
+   */
+  readonly recentTexts?: readonly string[]
 }
 
 /**
@@ -304,13 +310,15 @@ export function createExerciseConfig(
     options?.stageCount !== undefined
       ? clampCustomStageCount(exerciseId, options.stageCount)
       : policyStageCount(exerciseId, difficulty)
-  return withPolicyStageCount(baseExerciseConfig(exerciseId, difficulty, stageCount), stageCount)
+  const base = baseExerciseConfig(exerciseId, difficulty, stageCount, options?.recentTexts)
+  return withPolicyStageCount(base, stageCount)
 }
 
 function baseExerciseConfig(
   exerciseId: string,
   difficulty: number,
   spanSetCount: number | null,
+  recentTexts?: readonly string[],
 ): ExerciseConfig {
   switch (exerciseId) {
     case NUMBER_SEQUENCE_ID:
@@ -338,7 +346,7 @@ function baseExerciseConfig(
     case WORD_MEMORY_ID:
       return wordMemoryConfigForDifficulty(difficulty)
     case SYLLABLE_COUNTING_ID:
-      return syllableConfigForDifficulty(difficulty)
+      return syllableConfigForDifficulty(difficulty, recentTexts)
     case SEQUENCE_LOGIC_ID:
       return seqLogicConfigForDifficulty(difficulty)
     case PATTERN_COMPLETION_ID:
@@ -370,7 +378,7 @@ function baseExerciseConfig(
     case RULE_DISCOVERY_CARD_SORTING_ID:
       return rdcsConfigForDifficulty(difficulty)
     case READING_ALOUD_ID:
-      return raConfigForDifficulty(difficulty)
+      return raConfigForDifficulty(difficulty, recentTexts)
     case WORD_SCRAMBLE_ID:
       return wsConfigForDifficulty(difficulty)
     case AUDIO_RECALL_ID:

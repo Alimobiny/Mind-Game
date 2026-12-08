@@ -26,6 +26,7 @@ import {
 } from '../core/program/run-chain'
 import type { ProgramRunSummary } from '../core/program/run-chain'
 import type { ProgramRunRecord, TrainingPlanItem, TrainingPlanRecord } from '../core/program/types'
+import { RECENT_CONTENT_EXERCISE_IDS, loadRecentStimulusTexts } from '../core/content/recent-stimuli'
 import { getAppData } from '../data/app-data'
 import { PROGRAM_TEXTS_FA } from '../i18n/fa'
 import { appRegistry as registry, createExerciseConfig } from '../modules'
@@ -143,6 +144,16 @@ interface RunNextState {
   readonly item: TrainingPlanItem | null
 }
 
+/**
+ * متن‌های «دیده‌شده» برای یک دور و سطح مشخص (نشست ۱۸) — برچسبِ دور و سطح
+ * مانع می‌رسد نسخهٔ کهنه به جلسهٔ تازه برسد.
+ */
+interface RecentStimuli {
+  readonly round: number
+  readonly difficulty: number
+  readonly texts: readonly string[]
+}
+
 function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   const navigate = useNavigate()
 
@@ -171,6 +182,8 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   const [settingsLoadedFor, setSettingsLoadedFor] = useState<string | null>(null)
   // برای شروع مجدد جلسه با همان تنظیمات: کلید جدید، manager جدید
   const [sessionRound, setSessionRound] = useState(0)
+  // حافظهٔ «دیده‌شده‌ها» — فقط بازی‌های دارای بانک متن (بلندخوانی، شمارش هجا)
+  const [recentStimuli, setRecentStimuli] = useState<RecentStimuli | null>(null)
   // دشواری تطبیقی: سطح پیشنهادی سیستم + وضعیت رکورد
   const [adaptive, setAdaptive] = useState<AdaptiveDifficultyResult | null>(null)
   const [progressRefreshKey, setProgressRefreshKey] = useState(0)
@@ -220,6 +233,19 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
       cancelled = true
     }
   }, [appData, registered, progressRefreshKey, runDate])
+
+  // خواندن حافظهٔ «دیده‌شده‌ها» در پس‌زمینهٔ صفحهٔ انتخاب سطح، پیش از شروع جلسه.
+  // بازی‌های بی‌حافظه همان‌جا برمی‌گردند و رفتارشان دست‌نخورده می‌ماند.
+  useEffect(() => {
+    if (!appData || !registered || RECENT_CONTENT_EXERCISE_IDS[registered.meta.id] === undefined) return
+    let cancelled = false
+    void loadRecentStimulusTexts(appData, registered.meta.id, difficulty).then((texts) => {
+      if (!cancelled) setRecentStimuli({ round: sessionRound, difficulty, texts })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [appData, registered, difficulty, sessionRound])
 
   // حالت زنجیره: طرح را بارگذاری، سطح آیتم را بگذار، رکورد اجرا را تضمین کن
   useEffect(() => {
@@ -520,6 +546,30 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     )
   }
 
+  // بازی دارای بانک متن تا خواندن حافظهٔ همین دور و همین سطح منتظر می‌ماند —
+  // نسخهٔ کهنه هرگز به جلسهٔ تازه نمی‌رسد
+  const needsRecentTexts = RECENT_CONTENT_EXERCISE_IDS[registered.meta.id] !== undefined
+  const recentReady =
+    recentStimuli !== null && recentStimuli.round === sessionRound && recentStimuli.difficulty === difficulty
+  if (needsRecentTexts && !recentReady) {
+    return (
+      <main className="app-shell">
+        <p className={styles.runLoading} data-testid="recent-loading">
+          در حال آماده‌سازی…
+        </p>
+      </main>
+    )
+  }
+  const recentTexts = needsRecentTexts ? (recentStimuli?.texts ?? []) : undefined
+  const configOptions =
+    customStages !== null && recentTexts !== undefined
+      ? { stageCount: customStages, recentTexts }
+      : customStages !== null
+        ? { stageCount: customStages }
+        : recentTexts !== undefined
+          ? { recentTexts }
+          : undefined
+
   // نوار زنجیرهٔ برنامه — پس از پایان جلسهٔ کامل در صفحهٔ نتایج
   const runExtraActions =
     runDate && runNext !== null
@@ -541,11 +591,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
       <GameShell
         key={sessionRound}
         registered={registered}
-        config={createExerciseConfig(
-          registered.meta.id,
-          difficulty,
-          customStages !== null ? { stageCount: customStages } : undefined,
-        )}
+        config={createExerciseConfig(registered.meta.id, difficulty, configOptions)}
         deps={appData}
         renderTrial={(ctx) => renderTrial?.(ctx) ?? null}
         autoStart={runDate !== null}

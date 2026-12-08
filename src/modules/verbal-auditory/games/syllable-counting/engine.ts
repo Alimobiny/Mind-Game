@@ -11,6 +11,7 @@ import { outcomeIsCorrect } from '../../../../core/types'
 import { SeededRandom } from '../../../../core/randomization/seeded-random'
 import { deriveTrialSeed } from '../../../../core/randomization/derive-seed'
 import { summarizeOutcomes } from '../../../../core/scoring/scoring'
+import { generateSentence } from './sentence-generator'
 
 /**
  * شمارش هجا (Syllable Counting) — حوزهٔ کلامی‑شنوایی
@@ -19,14 +20,18 @@ import { summarizeOutcomes } from '../../../../core/scoring/scoring'
  * صفحه‌کلید عددی وارد کند. هیچ مرحله‌ای مهلت زمانی ندارد؛ سرعت و دقت
  * جداگانه در گزارش ثبت می‌شوند.
  *
- * نکتهٔ مهم زبان‌شناختی: خط فارسی مصوت‌های کوتاه را نمی‌نویسد، پس
- * شمارش هجا از روی املا «قابل‌محاسبه» نیست. به همین دلیل از بانک جملهٔ
- * دست‌ساز با هجای پیش‌شمارش‌شده استفاده شده است؛ شمارش بر پایهٔ تلفظ
- * استاندارد و شمارش هستهٔ مصوت هر واژه انجام شده و برای پرهیز از ابهامِ
- * کسرهٔ اضافهٔ نانوشتنی، ساخت‌های جمله‌ها بدون اضافهٔ پنهان تنظیم شده‌اند
- * (اضافه‌های نوشتنی مثل «ـی» و «ـهای» در شمارش لحاظ شده‌اند).
+ * منبع جمله‌ها (نشست ۱۸ — گزارش «همهٔ جمله‌ها تکراری‌اند»): دو مسیر.
+ * ۱. بانک دست‌چین پایین همین فایل با هجای پیش‌شمارش‌شده — حدود یک‌سوم مراحل.
+ * ۲. سازندهٔ جمله (sentence-generator.ts) که از واژه‌نامهٔ هجاشمارده
+ *    (syllable-lexicon.ts) جمله می‌سازد: شمار هجا = مجموع هجای واژه‌ها.
+ * خط فارسی مصوت‌های کوتاه را نمی‌نویسد، پس هجاشکنی خودکار از روی املا
+ * خطاپذیر است؛ به همین دلیل هجا در خود واژه‌نامه ثبت شده و با نگهبان‌های
+ * ساختاری و بررسی متقابل با همین بانک دست‌چین سنجیده می‌شود.
+ *
+ * نکتهٔ مهم زبان‌شناختی: برای پرهیز از ابهامِ کسرهٔ اضافهٔ نانوشتنی، هیچ
+ * جمله‌ای اضافهٔ پنهان ندارد (اضافه‌های نوشتنی مثل «ـی» و «ـهای» در شمارش
+ * لحاظ شده‌اند).
  */
-
 export interface SyllableSentence {
   readonly text: string
   readonly syllableCount: number
@@ -146,11 +151,18 @@ export const SENTENCE_BANK_FA: readonly SyllableSentence[] = [
   { text: 'صبح‌ها پدرها بچه‌ها را با ماشین به مدرسه می‌رسانند.', syllableCount: 20, level: 5 },
 ]
 
+export type RecentTexts = readonly string[]
+
 export interface SyllableCountingConfig extends ExerciseConfig {
   /** سطح بانک جمله‌ها (برابر difficulty) */
   readonly bankLevel: number
   /** تعداد جمله‌های ثابت جلسه */
   readonly totalTrials: number
+  /**
+   * حافظهٔ «دیده‌شده‌ها» (نشست ۱۸) — متن جمله‌های جلسه‌های اخیر همین سطح.
+   * این جمله‌ها تا وقتی جای دیگر مانده کشیده نمی‌شوند؛ نبودش = رفتار پیشین.
+   */
+  readonly recentTexts?: RecentTexts
 }
 
 export interface SyllableCountingTrial extends ExerciseTrial {
@@ -162,26 +174,32 @@ export interface SyllableCountingTrial extends ExerciseTrial {
 
 export interface SyllableCountingState extends ExerciseState<SyllableCountingConfig> {
   readonly currentTrial: SyllableCountingTrial | null
-  /** اندیس جمله‌های استفاده‌شدهٔ این جلسه — تا تخلیهٔ زیربانک، تکرار ممنوع */
-  readonly usedSentenceIds: readonly number[]
+  /** متن جمله‌های استفاده‌شدهٔ این جلسه — دست‌چین و ساخته‌شده؛ تکرار در جلسه ممنوع */
+  readonly usedTexts: readonly string[]
 }
 
 export type SyllableCountingAnswer = number
 
 export const SYLLABLE_COUNTING_ID = 'syllable-counting'
 export const SYLLABLE_COUNTING_VERSION = '1.0.0'
-export const SYLLABLE_COUNTING_CONTENT_VERSION = '1'
+export const SYLLABLE_COUNTING_CONTENT_VERSION = '2'
 const TOTAL_TRIALS = 12
+/** سهم جمله‌های دست‌چین بانک — بقیهٔ مراحل از واژه‌نامه ساخته می‌شود */
+const CURATED_SHARE = 0.3
+/** بیشینهٔ تلاش برای ساختن جمله‌ای که در این جلسه یا در حافظه نیامده باشد */
+const MAX_FRESH_ATTEMPTS = 12
+const NO_RECENT: RecentTexts = []
 
-/** تنظیمات سطح دشواری — جمله‌ها از زیربانکِ همان سطح کشیده می‌شوند */
-export function configForDifficulty(difficulty: number): SyllableCountingConfig {
+/** تنظیمات سطح دشواری — جمله‌ها از باند همان سطح می‌آیند */
+export function configForDifficulty(difficulty: number, recentTexts?: RecentTexts): SyllableCountingConfig {
   if (difficulty < 1 || difficulty > 5) {
     throw new RangeError('دشواری باید بین ۱ تا ۵ باشد')
   }
-  return { difficulty, bankLevel: difficulty, totalTrials: TOTAL_TRIALS }
+  const config: SyllableCountingConfig = { difficulty, bankLevel: difficulty, totalTrials: TOTAL_TRIALS }
+  return recentTexts === undefined ? config : { ...config, recentTexts }
 }
 
-/** اندیس جمله‌های یک سطح از بانک */
+/** اندیس جمله‌های دست‌چین یک سطح از بانک */
 function bankIndicesForLevel(level: number): readonly number[] {
   const indices: number[] = []
   SENTENCE_BANK_FA.forEach((sentence, index) => {
@@ -190,26 +208,32 @@ function bankIndicesForLevel(level: number): readonly number[] {
   return indices
 }
 
+const curatedAt = (index: number): SyllableSentence => SENTENCE_BANK_FA[index] as SyllableSentence
+
 /**
- * انتخاب جمله از زیربانک سطح؛ تا پیش از تخلیه، جملهٔ تکراری انتخاب
- * نمی‌شود. با تخلیهٔ زیربانک، فهرست استفاده‌شده‌ها از نو شروع می‌شود
- * تا تکرار در جلسه‌های بلندتر ممکن بماند.
+ * انتخاب جملهٔ یک مرحله — سه منبع به ترتیب اولویت:
+ *  ۱. حدود یک‌سوم مراحل: جملهٔ دست‌چین بانک که نه در این جلسه و نه در
+ *     جلسه‌های اخیر دیده شده است
+ *  ۲. در غیر این صورت: جملهٔ تازه‌ساخته از واژه‌نامه، بی‌تکرار در جلسه و حافظه
+ *  ۳. اگر ساخت ناکام ماند: جملهٔ دست‌چینی که فقط در این جلسه نیامده، و با
+ *     تخلیهٔ کامل بانک هر جملهٔ بانک — تا جلسه هرگز بدون محرک نماند
  */
 function drawSentence(
   rng: SeededRandom,
   level: number,
-  usedIds: readonly number[],
-): { index: number; sentence: SyllableSentence; usedIdsAfter: readonly number[] } {
-  const subBank = bankIndicesForLevel(level)
-  const remaining = subBank.filter((index) => !usedIds.includes(index))
-  const freshStart = remaining.length === 0
-  const pool = freshStart ? subBank : remaining
-  const index = rng.pick(pool)
-  return {
-    index,
-    sentence: SENTENCE_BANK_FA[index] as SyllableSentence,
-    usedIdsAfter: freshStart ? [index] : [...usedIds, index],
+  usedTexts: readonly string[],
+  recentTexts: RecentTexts,
+): SyllableSentence {
+  const indices = bankIndicesForLevel(level)
+  const unused = indices.filter((index) => !usedTexts.includes(curatedAt(index).text))
+  const fresh = unused.filter((index) => !recentTexts.includes(curatedAt(index).text))
+  if (fresh.length > 0 && rng.bool(CURATED_SHARE)) return curatedAt(rng.pick(fresh))
+  const blocked = new Set<string>([...usedTexts, ...recentTexts])
+  for (let attempt = 0; attempt < MAX_FRESH_ATTEMPTS; attempt += 1) {
+    const generated = generateSentence(rng, level)
+    if (generated !== null && !blocked.has(generated.text)) return generated
   }
+  return curatedAt(rng.pick(unused.length > 0 ? unused : indices))
 }
 
 export const syllableCountingDefinition: ExerciseDefinition<
@@ -231,7 +255,7 @@ export const syllableCountingDefinition: ExerciseDefinition<
       nextTrialIndex: 0,
       currentTrial: null,
       results: [],
-      usedSentenceIds: [],
+      usedTexts: [],
     }
   },
 
@@ -241,11 +265,16 @@ export const syllableCountingDefinition: ExerciseDefinition<
     }
     const trialIndex = state.nextTrialIndex
     const rng = new SeededRandom(deriveTrialSeed(state.seed, trialIndex))
-    const drawn = drawSentence(rng, state.config.bankLevel, state.usedSentenceIds)
+    const sentence = drawSentence(
+      rng,
+      state.config.bankLevel,
+      state.usedTexts,
+      state.config.recentTexts ?? NO_RECENT,
+    )
     const trial: SyllableCountingTrial = {
       trialIndex,
-      text: drawn.sentence.text,
-      syllableCount: drawn.sentence.syllableCount,
+      text: sentence.text,
+      syllableCount: sentence.syllableCount,
       responseWindowMs: null,
     }
     return {
@@ -253,7 +282,7 @@ export const syllableCountingDefinition: ExerciseDefinition<
         ...state,
         nextTrialIndex: trialIndex + 1,
         currentTrial: trial,
-        usedSentenceIds: drawn.usedIdsAfter,
+        usedTexts: [...state.usedTexts, sentence.text],
       },
       trial,
     }
