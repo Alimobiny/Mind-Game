@@ -3,7 +3,7 @@ import type { ActiveGameContext } from '../../../../components/game/GameShell'
 import { useTrialGuards } from '../../../../components/game/useTrialGuards'
 import gameStyles from '../../../../components/game/game.module.css'
 import type { CardStimulus, RuleDiscoveryTrial } from './engine'
-import { REF_CARDS } from './engine'
+import { REF_CARDS, describeCandidateRulesFa } from './engine'
 import styles from './rule-discovery-card-sorting.module.css'
 import { e2e } from '../../../../utils/e2e'
 
@@ -154,7 +154,11 @@ export function RuleDiscoveryCardSortingGame({ ctx }: { ctx: ActiveGameContext }
         </div>
       </div>
 
-      <p className={gameStyles.hint}>قاعده را از بازخوردها کشف کن — و وقتی عوض شد، از قاعدهٔ قبلی چشم‌پوشی کن</p>
+      {/* مجموعهٔ قاعده‌های این سطح اعلام می‌شود (نه قاعدهٔ جاری) + طبیعی‌بودنِ
+          اولین «غلط» پس از تعویض — دقتِ زیر ۱۰۰٪ بخشی از خودِ بازی است */}
+      <p className={gameStyles.hint} data-testid="wcs-rule-hint">
+        قاعدهٔ پنهان: {describeCandidateRulesFa(trial.dimensions)} · اولین «غلط» پس از تعویض طبیعی است
+      </p>
     </div>
   )
 }

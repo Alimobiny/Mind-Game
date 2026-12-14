@@ -34,6 +34,24 @@ import { summarizeOutcomes } from '../../../../core/scoring/scoring'
 /** بُعدهای ممکن قاعده */
 export type SortDimension = 'color' | 'shape' | 'count'
 
+/** برچسب فارسی ابعاد قاعده — برای اعلام مجموعهٔ قاعده‌های ممکنِ همین سطح */
+export const RULE_LABELS_FA: Readonly<Record<SortDimension, string>> = {
+  color: 'رنگ',
+  shape: 'شکل',
+  count: 'تعداد',
+}
+
+/**
+ * نام‌بردار از مجموعهٔ قاعده‌های ممکنِ همین سطح: «رنگ» یا «شکل» در سطح ۱ و
+ * «رنگ»، «شکل» یا «تعداد» در بالاتر. قاعدهٔ جاری را لو نمی‌دهد؛ فقط مانع
+ * می‌شود بازیکن منطقی روی «تعدادِ» بی‌اثرِ سطح ۱ خطای کشف بدهد.
+ */
+export function describeCandidateRulesFa(dimensions: readonly SortDimension[]): string {
+  const names = dimensions.map((d) => `«${RULE_LABELS_FA[d]}»`)
+  const last = names.at(-1) ?? ''
+  return names.length > 1 ? `${names.slice(0, -1).join('، ')} یا ${last}` : last
+}
+
 /** کارت — هر بُعد یکی از چهار مقدار (اندیس کارت مرجع همان بُعد) */
 export interface CardStimulus {
   readonly color: number
@@ -79,6 +97,8 @@ export interface RuleDiscoveryTrial extends ExerciseTrial {
   /** برای نمایش و e2e — در UI به کاربر نشان داده نمی‌شود */
   readonly activeRule: SortDimension
   readonly correctPile: number
+  /** مجموعهٔ قاعده‌های ممکنِ همین سطح — برای راهنمای درون‌بازی (قاعدهٔ جاری را لو نمی‌دهد) */
+  readonly dimensions: readonly SortDimension[]
   readonly feedbackMs: number
 }
 
@@ -187,6 +207,7 @@ export const ruleDiscoveryCardSortingDefinition: ExerciseDefinition<
       card,
       activeRule: state.activeRule,
       correctPile: correctPileFor(card, state.activeRule),
+      dimensions: state.config.dimensions,
       feedbackMs: state.config.feedbackMs,
       responseWindowMs: state.config.responseWindowMs,
     }

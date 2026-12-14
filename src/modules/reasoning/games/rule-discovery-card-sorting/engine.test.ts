@@ -4,6 +4,7 @@ import {
   RULE_DISCOVERY_CARD_SORTING_ID,
   REF_CARDS,
   correctPileFor,
+  describeCandidateRulesFa,
   ruleDiscoveryCardSortingDefinition as def,
   configForDifficulty,
 } from './engine'
@@ -47,6 +48,15 @@ describe('configForDifficulty — کارت‌بندی قاعده', () => {
     expect(configForDifficulty(5)).toMatchObject({ switchAfter: 10, misleadingFeedbackRate: 0.15 })
     expect(() => configForDifficulty(0)).toThrow(RangeError)
     expect(() => configForDifficulty(6)).toThrow(RangeError)
+  })
+
+  it('مرحله مجموعهٔ قاعده‌های ممکنِ سطح را همراه دارد و describeCandidateRulesFa آن را به فارسی می‌گوید', () => {
+    const l1 = def.nextTrial(start(1)).trial
+    const l2 = def.nextTrial(start(2)).trial
+    expect(l1.dimensions).toEqual(['color', 'shape'])
+    expect(l2.dimensions).toEqual(['color', 'shape', 'count'])
+    expect(describeCandidateRulesFa(l1.dimensions)).toBe('«رنگ» یا «شکل»')
+    expect(describeCandidateRulesFa(l2.dimensions)).toBe('«رنگ»، «شکل» یا «تعداد»')
   })
 })
 

@@ -170,6 +170,9 @@ describe('GameShell — چرخه کامل UI', () => {
     expect(await screen.findByTestId('results')).toBeInTheDocument()
     expect(screen.getByText('جلسه کامل شد')).toBeInTheDocument()
     expect(screen.getByText('متریک آزمایشی')).toBeInTheDocument()
+    // بنر حد نصاب پس از بارگذاری تاریخچهٔ تطبیقی ظاهر می‌شود (پاس با دقت ۱۰۰٪)
+    const banner = await screen.findByTestId('threshold-banner')
+    expect(banner.textContent).toContain('حد نصاب ارتقا پاس شد ✓')
   }, 20_000)
 
   it('جلسه و رویدادهای مرحله در repository ذخیره می‌شود', async () => {

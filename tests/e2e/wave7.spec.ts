@@ -96,9 +96,14 @@ test.describe('Symmetry Span', () => {
 })
 
 test.describe('Rule Discovery Card Sorting', () => {
-  test('۲۲ کارت: دسته‌بندی کاملِ درست + تعویض‌های قاعده', async ({ page }) => {
+  test('۲۲ کارت: دسته‌بندی کاملِ درست + تعویض‌های قاعده + راهنمای دو بُعدی سطح ۱', async ({ page }) => {
     const getErrors = trackPageErrors(page)
     await startExercise(page, 'کارت‌بندی قاعده', 1)
+
+    // سطح ۱ فقط دو بُعد دارد — راهنمای درون‌بازی «تعداد» را نیاورد
+    const ruleHint = page.getByTestId('wcs-rule-hint')
+    await expect(ruleHint).toContainText('«رنگ» یا «شکل»')
+    await expect(ruleHint).not.toContainText('تعداد')
 
     // بازی بی‌نقص: هر کارت زیر جایگاهِ data-expected — قاعده‌ها خودشان می‌چرخند
     let progress = 0
@@ -112,5 +117,13 @@ test.describe('Rule Discovery Card Sorting', () => {
 
     await waitForResults(page)
     expect(getErrors(), 'بدون خطای صفحه در ۲۲ کارت').toEqual([])
+  })
+
+  test('انتخابگر سطح: حد نصاب ۷۵٪ برای کارت‌بندی قاعده و ۸۰٪ برای بازی‌های دیگر', async ({ page }) => {
+    await openExerciseFromHome(page, 'کارت‌بندی قاعده')
+    await expect(page.getByTestId('picker-levelup-rule')).toContainText('۷۵٪')
+
+    await openExerciseFromHome(page, 'دهانهٔ عملیاتی')
+    await expect(page.getByTestId('picker-levelup-rule')).toContainText('۸۰٪')
   })
 })

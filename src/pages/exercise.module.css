@@ -63,6 +63,13 @@
   font-size: 0.9rem;
 }
 
+/* شرط ارتقا به سطح بعد — حد نصابِ همین بازی پیش از شروع جلسه روشن باشد */
+.levelUpRule {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
 .levelGrid {
   display: flex;
   gap: var(--space-2);

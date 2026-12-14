@@ -136,7 +136,7 @@ describe('computeJourneyStreak', () => {
 describe('computeJourneyMilestones', () => {
   const name = (id: string) => `بازی ${id}`
   const adaptiveOf = (sessions: readonly SessionRecord[], today: string) => ({
-    'n-back': computeAdaptiveDifficulty(sessions, today),
+    'n-back': computeAdaptiveDifficulty(sessions, today, 'n-back'),
   })
 
   it('بدون جلسه: همه قفل با پیشرفت صفر', () => {

@@ -5,6 +5,7 @@ import { GameShell } from '../components/game/GameShell'
 import type { ActiveGameContext } from '../components/game/GameShell'
 import {
   computeAdaptiveDifficulty,
+  describeLevelUpRuleFa,
   describeStreakFa,
   toLocalIsoDate,
 } from '../core/difficulty/adaptive-difficulty'
@@ -225,7 +226,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
       const history = await appData.sessions.listByExercise(registered.meta.id)
       if (cancelled) return
       const todayIso = toLocalIsoDate(Date.now())
-      const result = computeAdaptiveDifficulty(history, todayIso)
+      const result = computeAdaptiveDifficulty(history, todayIso, registered.meta.id)
       setAdaptive(result)
       setDifficulty(result.recommendedLevel)
     })()
@@ -383,6 +384,8 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   if (!difficultyConfirmed || !appData) {
     const recommended = adaptive?.recommendedLevel ?? null
     const isManual = recommended !== null && difficulty !== recommended
+    // شرط ارتقا به زبان ساده — در بالاترین سطح چیزی برای گفتن نیست
+    const levelUpRule = adaptive ? describeLevelUpRuleFa(adaptive) : ''
     // نردبان سیاست مرحله (باند ۱٫۵-۳ دقیقه) + تعداد دلخواه کاربر؛ مدت تقریبی
     // از ثانیه‌های هر مرحلهٔ همان بازی + سربار ثابت جلسه
     const customizable = isStageCountCustomizable(registered.meta.id)
@@ -416,6 +419,12 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
             سطح پیشنهادی سیستم به‌صورت خودکار انتخاب شده است.
             {adaptive ? ` ${describeStreakFa(adaptive)}${adaptive.todayQualified ? ' · امروز انجام شد ✓' : ''}` : ''}
           </p>
+          {/* حد نصاب پیش از شروع بازی روشن باشد: چند روز، با چه دقتی، در کدام سطح */}
+          {levelUpRule ? (
+            <p className={styles.levelUpRule} data-testid="picker-levelup-rule">
+              {levelUpRule}
+            </p>
+          ) : null}
           <div
             className={styles.levelGrid}
             role="radiogroup"

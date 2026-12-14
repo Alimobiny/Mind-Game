@@ -104,7 +104,7 @@ export async function loadProgressForExercises(
   return Object.fromEntries(
     exerciseIds.map((exerciseId) => {
       const history = byExercise.get(exerciseId) ?? []
-      return [exerciseId, computeAdaptiveDifficulty(history, todayIso)] as const
+      return [exerciseId, computeAdaptiveDifficulty(history, todayIso, exerciseId)] as const
     }),
   )
 }

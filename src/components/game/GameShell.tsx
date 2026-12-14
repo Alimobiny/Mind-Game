@@ -5,9 +5,8 @@ import type { ExerciseConfig, ExerciseTrial, RecordedTrial } from '../../core/ty
 import type { RegisteredExercise } from '../../core/registry/game-registry'
 import {
   computeAdaptiveDifficulty,
-  describeStreakFa,
+  describeThresholdFa,
   toLocalIsoDate,
-  ACCURACY_LEVEL_UP_THRESHOLD,
 } from '../../core/difficulty/adaptive-difficulty'
 import type { AdaptiveDifficultyResult } from '../../core/difficulty/adaptive-difficulty'
 import {
@@ -228,7 +227,9 @@ export function GameShell({
     let cancelled = false
     void deps.sessions.listByExercise(registered.meta.id).then((history) => {
       if (cancelled) return
-      setPostAdaptive(computeAdaptiveDifficulty(history, toLocalIsoDate(Date.now())))
+      setPostAdaptive(
+        computeAdaptiveDifficulty(history, toLocalIsoDate(Date.now()), registered.meta.id),
+      )
     })
     return () => {
       cancelled = true
@@ -607,25 +608,27 @@ function ResultsScreen({
   extraActions?: ReactNode
 }) {
   const metricEntries = Object.entries(summary.metrics)
-  const thresholdMet = summary.accuracy >= ACCURACY_LEVEL_UP_THRESHOLD
+  // بنر حد نصاب از متنِ خالصِ هسته — دقت همین جلسه در برابر آستانهٔ «همین بازی»
+  const threshold =
+    adaptive === null ? null : describeThresholdFa(adaptive, summary.accuracy, toLocalIsoDate(Date.now()))
+  const bannerClass =
+    threshold?.state === 'met'
+      ? styles.thresholdMet
+      : threshold?.state === 'max-level'
+        ? styles.thresholdMax
+        : styles.thresholdMissed
+  // ذرات جشن برای هر جلسهٔ بالای آستانهٔ همین بازی — در هر سطحی، حتی بالاترین
+  const strongSession = adaptive !== null && summary.accuracy >= adaptive.levelUpThreshold
   return (
     <div className={styles.stage} data-testid="results">
       <div className={styles.card}>
         <h2>جلسه کامل شد</h2>
-        {thresholdMet ? <ConfettiBurst /> : null}
+        {strongSession ? <ConfettiBurst /> : null}
         <AccuracyDonut accuracy={summary.accuracy} />
-        {adaptive ? (
-          <div
-            className={`${styles.thresholdBanner} ${thresholdMet ? styles.thresholdMet : styles.thresholdMissed}`}
-            data-testid="threshold-banner"
-          >
-            {thresholdMet ? 'حد نصاب ارتقا (دقت ۸۰٪) پاس شد ✓' : 'حد نصاب ارتقا (دقت ۸۰٪) کامل نشد'}
-            <span className={styles.thresholdDetail}>
-              {describeStreakFa(adaptive)}
-              {adaptive.levelHistory.at(-1)?.isoDate === toLocalIsoDate(Date.now())
-                ? ` · سطح پیشنهادی اکنون: ${toFaDigits(adaptive.recommendedLevel)}`
-                : ''}
-            </span>
+        {threshold ? (
+          <div className={`${styles.thresholdBanner} ${bannerClass}`} data-testid="threshold-banner">
+            {threshold.headline}
+            {threshold.detail ? <span className={styles.thresholdDetail}>{threshold.detail}</span> : null}
           </div>
         ) : null}
         <div className={styles.resultsGrid}>

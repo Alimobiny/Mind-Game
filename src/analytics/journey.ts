@@ -300,6 +300,7 @@ export async function loadJourney(
     adaptiveResults[id] = computeAdaptiveDifficulty(
       byExercise.get(id) as SessionRecord[],
       todayIso,
+      id,
     )
   }
 
