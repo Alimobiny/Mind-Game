@@ -11,7 +11,7 @@
 - **هستهٔ دشواری تطبیقی (`src/core/difficulty/adaptive-difficulty.ts`):** `LEVEL_UP_THRESHOLD_BY_EXERCISE = { 'rule-discovery-card-sorting': 75 }` و `levelUpThresholdFor(exerciseId)` (۳۶ بازی دیگر بدون تغییر = ۸۰٪؛ آستانهٔ افت ۵۰٪ و متریک خام `accuracy` دست‌نخورده). `exerciseId` آرگومان سوم اجباری `computeAdaptiveDifficulty` شد (۴ فراخوانی در `dashboard`، `journey`، `GameShell` و `ExercisePage` + تست‌ها به‌روز شدند). فیلدهای `levelUpThreshold` و `maxLevel` به `AdaptiveDifficultyResult` افزوده شد و `describeStreakFa` سقف را از `result.maxLevel` می‌خواند. دو تابع متن خالص افزوده شد: `describeLevelUpRuleFa` و `describeThresholdFa` (سه حالت `met`/`missed`/`max-level` + حفظ پسوند «سطح پیشنهادی اکنون: X»).
 - **UI و اعلام دو بُعد سطح ۱:** خط شرط ارتقا در صفحهٔ انتخاب سطح (`ExercisePage.tsx`، `data-testid="picker-levelup-rule"`) برای همهٔ بازی‌ها با عدد حد نصاب خودشان؛ بنر نتایج (`GameShell.tsx`) از `describeThresholdFa` با کلاس بی‌طرف `.thresholdMax` در بالاترین سطح (حذف بنر «کامل نشد» در سطح ۵)؛ `instructionsFa` کارت‌بندی قاعده ۶ گامی شد (اعلام دو بُعد سطح ۱ و طبیعی‌بودن اولین «غلط» پس از تعویض)؛ `trial.dimensions` و `describeCandidateRulesFa` به موتور اضافه شد و راهنمای درون‌بازی (`data-testid="wcs-rule-hint"`) مجموعهٔ قاعده‌های ممکن همان سطح را نشان می‌دهد.
 - **مستندات و کش:** `public/sw.js` به `mind-game-v9` ارتقا یافت؛ `docs/GAMES-AUDIT.md` (ردیف ۳۴ و بند ۳-۴) به‌روز شد.
-- **دروازهٔ این نشست:** `typecheck` ✓ · `unit` **۷۶۴/۷۶۴** (۷۵ فایل؛ شامل `RuleDiscoveryCardSortingGame.test.tsx` تازه) · `catalog` بدون diff ✓ · `build` ✓ · `e2e` کامل **۱۱۶/۱۱۶ (۳۰٫۲د، بار اول، بدون خطا)** · بازبینی بصری روی گوشی (۳۹۰px) و دسکتاپ (۱۲۸۰px) ✓ · شبیه‌سازی مجدد با تابع واقعی `levelUpThresholdFor` ✓.
+- **دروازهٔ این نشست:** `typecheck` ✓ · `unit` **۷۶۴/۷۶۴** (۷۵ فایل؛ شامل `RuleDiscoveryCardSortingGame.test.tsx` تازه) · `catalog` بدون diff ✓ · `build` ✓ · `e2e` کامل **۱۱۶/۱۱۶ (۳۰٫۲د، بار اول، بدون خطا)** · بازبینی بصری روی گوشی (۳۹۰px) و دسکتاپ (۱۲۸۰px) ✓ · شبیه‌سازی مجدد با تابع واقعی `levelUpThresholdFor` ✓ · `exe` بازسازی ✓ · دیپلوی زنده ✓ (ریشه ۲۰۰، `sw.js` = v9، نشانه‌های این نشست در chunkهای زنده).
 - **نکته برای نشست بعد:** مأموریت ۱ بخش ۵ (بانک و حافظهٔ دیده‌شده‌های «ترکیب واژه» و «یادآوری شنیداری») از نشست ۱۸ همچنان در صف باقی است.
 
 ## ۰-الف. الحاق نشست ۱۸ — تکرار جمله‌ها و متن‌ها در بازی‌های کلامی
@@ -137,7 +137,7 @@
 
 ## ۸. وضعیت دروازهٔ نهایی این نشست (نوزدهم)
 
-- typecheck ✓ · unit **۷۶۴/۷۶۴** (۷۵ فایل) · catalog بدون diff ✓ · build ✓ · e2e کامل: **۱۱۶/۱۱۶ (۳۰٫۲د)** — بار اول، بدون شکست و بدون flaky · بازبینی بصری روی ۳۹۰px و ۱۲۸۰px ✓ · CACHE v9 · exe بازسازی نشد (موج بازی‌دار نبود) · کامیت + push (این نشست)
+- typecheck ✓ · unit **۷۶۴/۷۶۴** (۷۵ فایل) · catalog بدون diff ✓ · build ✓ · e2e کامل: **۱۱۶/۱۱۶ (۳۰٫۲د)** — بار اول، بدون شکست و بدون flaky · بازبینی بصری روی ۳۹۰px و ۱۲۸۰px ✓ · CACHE v9 · exe بازسازی ✓ (بار اول و بدون ECONNRESET؛ نشانه‌های `mind-game-v9`، `picker-levelup-rule` و `wcs-rule-hint` در `app.asar` تأیید شد؛ smoke از `win-unpacked` خروج ۰ — اسکرین‌شاتش با ENOTDIR شکست خورد، همان ایراد شناخته‌شدهٔ بخش ۴) · دیپلوی زنده: ریشه ۲۰۰، `sw.js` = v9، chunkهای زنده نشانه‌های این نشست را دارند · کامیت + push (این نشست)
 - (نشست ۱۸: typecheck ✓ · unit ۷۵۷/۷۵۷ (۷۴ فایل) · build ✓ · e2e کامل ۱۱۵/۱۱۵ (۳۰٫۲د) — بار اول · CACHE v8 · exe بازسازی ✓)
 - (نشست ۱۷: typecheck ✓ · unit ۶۸۷/۶۸۷ · build ✓ · e2e کامل ۱۱۳/۱۱۳ (۲۹٫۰د) — بار اول · CACHE v7 · exe بازسازی ✓)
 - (نشست ۱۵: typecheck ✓ · unit ۶۰۰/۶۰۰ · build ✓ · e2e ۱۰۰/۱۰۰ (۳۲٫۹د) · CACHE v5 · exe بازسازی ✓)
