@@ -173,6 +173,42 @@ describe('GameShell — چرخه کامل UI', () => {
     // بنر حد نصاب پس از بارگذاری تاریخچهٔ تطبیقی ظاهر می‌شود (پاس با دقت ۱۰۰٪)
     const banner = await screen.findByTestId('threshold-banner')
     expect(banner.textContent).toContain('حد نصاب ارتقا پاس شد ✓')
+    // جشن پاس‌شدن حد نصاب (نشست ۲۱): ذرات و هاله فقط در جلسهٔ بالای آستانه
+    expect(await screen.findByTestId('confetti')).toBeInTheDocument()
+    expect(screen.getByTestId('results-donut')).toHaveAttribute('data-celebrated', 'true')
+  }, 20_000)
+
+  it('جشن نتیجه فقط در جلسهٔ بالای حد نصاب: جلسهٔ ناپاس ذره و هاله ندارد', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const WrongTrial = ({ ctx }: { ctx: ActiveGameContext }) => (
+      <div>
+        <p>مرحله {ctx.trial.trialIndex + 1}</p>
+        <button
+          type="button"
+          onClick={() => void ctx.submit('no').then((r) => { if (r.accepted && !r.sessionCompleted) ctx.advance() })}
+        >
+          پاسخ غلط
+        </button>
+      </div>
+    )
+
+    render(
+      <MemoryRouter>
+        <GameShell {...makeProps({ renderTrial: (ctx) => <WrongTrial ctx={ctx} /> })} />
+      </MemoryRouter>,
+    )
+
+    await reachActivePhase(user)
+    await user.click(screen.getByRole('button', { name: 'پاسخ غلط' }))
+    expect(await screen.findByText('مرحله 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'پاسخ غلط' }))
+
+    expect(await screen.findByTestId('results')).toBeInTheDocument()
+    const banner = await screen.findByTestId('threshold-banner')
+    expect(banner.textContent).toContain('حد نصاب ارتقا کامل نشد')
+    expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
+    expect(screen.getByTestId('results-donut')).toHaveAttribute('data-celebrated', 'false')
   }, 20_000)
 
   it('جلسه و رویدادهای مرحله در repository ذخیره می‌شود', async () => {

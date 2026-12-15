@@ -77,6 +77,11 @@
   opacity: 0.9;
 }
 
+/* پاپ بنر حد نصاب در جلسهٔ پاس‌شده — با کمی تأخیر تا پس از عنوان بیاید */
+.thresholdCelebrate {
+  animation: ui-pop 460ms var(--ease-out, ease) 160ms backwards;
+}
+
 .progress {
   font-size: 0.85rem;
   color: var(--color-text-muted);
@@ -102,6 +107,13 @@
   box-shadow: var(--shadow-1);
   width: 100%;
   max-width: 480px;
+}
+
+/* کارت نتایج: لنگرِ ذرات جشن — بدون position، ذرات نسبت به جد بالاتر
+   موقعیت می‌گرفتند و از کارت بیرون می‌زدند */
+.resultsCard {
+  position: relative;
+  overflow: hidden;
 }
 
 .instructions h2 {
@@ -427,36 +439,73 @@
   color: var(--color-text-muted);
 }
 
-/* ذرات جشن پاس‌شدن حد نصاب */
+/* هالهٔ ملایم پشت حلقه — فقط در جلسهٔ پاس‌شدهٔ حد نصاب؛ شبه‌المان پیش از
+   فرزندان رنگ می‌شود، پس پشت SVG و عدد می‌ماند. فقط opacity/transform */
+.donutCelebrated::before {
+  content: '';
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent, var(--color-primary)) 30%, transparent) 0%,
+    transparent 68%
+  );
+  opacity: 0;
+  animation: donut-glow 1500ms var(--ease-out, ease) 120ms forwards;
+  pointer-events: none;
+}
+
+@keyframes donut-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  55% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+
+/* ذرات جشن پاس‌شدن حد نصاب — دو موجِ ۱۴ذره‌ای (نشست ۲۱). ظرف داخل حلقهٔ دقت
+   است و مبدا ذرات مرکز آن؛ مختصات هر ذره از JS می‌آید (--cx/--cy/--rot) و
+   انیمیشن فقط transform/opacity دارد. بریدگی در لبه‌های کارت نتایج انجام می‌شود */
 .confettiBurst {
   position: absolute;
-  inset: 0;
+  inset: -150px;
   pointer-events: none;
-  overflow: hidden;
-  border-radius: var(--radius-lg, 14px);
 }
 
 .confettiDot {
   position: absolute;
-  top: 18%;
+  top: 50%;
   left: 50%;
   width: 8px;
   height: 8px;
   border-radius: 2px;
   background: var(--color-success);
   opacity: 0;
-  animation: confetti-fly 900ms var(--ease-out, ease) backwards;
+  animation: confetti-fly 1150ms var(--ease-out, ease) backwards;
 }
 
-/* هشت ذره به هشت جهت — با nth-child پخش می‌شوند */
-.confettiDot:nth-child(1) { --cx: -90px; --cy: -50px; --rot: 200deg; background: var(--color-primary); }
-.confettiDot:nth-child(2) { --cx: -45px; --cy: -85px; --rot: -120deg; }
-.confettiDot:nth-child(3) { --cx: 0px; --cy: -95px; --rot: 80deg; background: var(--color-primary); }
-.confettiDot:nth-child(4) { --cx: 45px; --cy: -85px; --rot: -200deg; }
-.confettiDot:nth-child(5) { --cx: 90px; --cy: -50px; --rot: 140deg; background: var(--color-warning); }
-.confettiDot:nth-child(6) { --cx: 110px; --cy: 5px; --rot: -60deg; }
-.confettiDot:nth-child(7) { --cx: -110px; --cy: 5px; --rot: 300deg; background: var(--color-warning); }
-.confettiDot:nth-child(8) { --cx: 70px; --cy: -30px; --rot: -300deg; }
+/* سه شکل: مربع (پیش‌فرض) · دایره · نوار */
+.confettiRound {
+  border-radius: 50%;
+}
+
+.confettiRibbon {
+  width: 5px;
+  height: 13px;
+  border-radius: 3px;
+}
+
+/* چرخهٔ رنگ — اکسنت حوزهٔ جاری، سبز، آبی، زرد؛ دومین چهارم سبزِ پیش‌فرض می‌ماند */
+.confettiDot:nth-child(4n + 1) { background: var(--accent, var(--color-primary)); }
+.confettiDot:nth-child(4n + 3) { background: var(--color-primary); }
+.confettiDot:nth-child(4n + 4) { background: var(--color-warning); }
 
 @keyframes confetti-fly {
   0% {

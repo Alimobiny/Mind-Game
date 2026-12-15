@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ExerciseConfig, ExerciseTrial, RecordedTrial } from '../../core/types'
 import type { RegisteredExercise } from '../../core/registry/game-registry'
@@ -621,12 +621,14 @@ function ResultsScreen({
   const strongSession = adaptive !== null && summary.accuracy >= adaptive.levelUpThreshold
   return (
     <div className={styles.stage} data-testid="results">
-      <div className={styles.card}>
+      <div className={`${styles.card} ${styles.resultsCard}`}>
         <h2>جلسه کامل شد</h2>
-        {strongSession ? <ConfettiBurst /> : null}
-        <AccuracyDonut accuracy={summary.accuracy} />
+        <AccuracyDonut accuracy={summary.accuracy} celebrated={strongSession} />
         {threshold ? (
-          <div className={`${styles.thresholdBanner} ${bannerClass}`} data-testid="threshold-banner">
+          <div
+            className={`${styles.thresholdBanner} ${bannerClass}${strongSession ? ` ${styles.thresholdCelebrate}` : ''}`}
+            data-testid="threshold-banner"
+          >
             {threshold.headline}
             {threshold.detail ? <span className={styles.thresholdDetail}>{threshold.detail}</span> : null}
           </div>
@@ -731,13 +733,24 @@ function CountUp({ value, durationMs = 700 }: { value: number; durationMs?: numb
   return <>{toFaDigits(display)}</>
 }
 
-/** دونات دقت جلسه — قلب بصری صفحهٔ نتایج */
-function AccuracyDonut({ accuracy }: { accuracy: number }) {
+/**
+ * دونات دقت جلسه — قلب بصری صفحهٔ نتایج. celebrated یعنی جلسه حد نصاب همین
+ * بازی را پاس کرده: هالهٔ ملایم پشت حلقه روشن می‌شود و ذرات جشن از مرکز
+ * همین حلقه بیرون می‌زنند (نشست ۲۱) — مبدا با درصدی از ارتفاع کارت تعیین
+ * نمی‌شود، چون کارتِ نتایج بلند است و مبدا از حلقه دور می‌افتاد.
+ */
+function AccuracyDonut({ accuracy, celebrated = false }: { accuracy: number; celebrated?: boolean }) {
   const RADIUS = 48
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS
   const clamped = Math.max(0, Math.min(100, accuracy))
   return (
-    <div className={styles.donutWrap} data-testid="results-donut" data-accuracy={clamped}>
+    <div
+      className={`${styles.donutWrap}${celebrated ? ` ${styles.donutCelebrated}` : ''}`}
+      data-testid="results-donut"
+      data-accuracy={clamped}
+      data-celebrated={celebrated ? 'true' : 'false'}
+    >
+      {celebrated ? <ConfettiBurst /> : null}
       <svg viewBox="0 0 120 120" className={styles.donutSvg} aria-hidden="true">
         <circle cx="60" cy="60" r={RADIUS} className={styles.donutTrack} />
         <circle
@@ -759,12 +772,69 @@ function AccuracyDonut({ accuracy }: { accuracy: number }) {
   )
 }
 
-/** ذرات کوچک جشن پاس‌شدن حد نصاب — ساده، سبک، reduced-motion-خاموش */
+/**
+ * ذرات جشن پاس‌شدن حد نصاب — از نشست ۲۱ دو موجِ ۱۴ذره‌ای به‌جای ۸ نقطه.
+ * چیدمان قطعی و از پیش محاسبه‌شده است (جای هر ذره با کسینوس/سینوس در JS،
+ * نه توابع مثلثاتی CSS)؛ انیمیشن فقط transform/opacity دارد و paint در هر
+ * فریم نمی‌کند. کاملاً تزئینی: aria-hidden و بی‌تعامل. با «کاهش حرکت» سیستم،
+ * قاعدهٔ سراسری global.css آن را لحظه‌ای و بی‌اثر می‌کند.
+ */
+const CONFETTI_WAVES: readonly Readonly<{
+  readonly count: number
+  /** شعاع پراکندگی (px) */
+  readonly reach: number
+  /** تأخیر شروع موج (ms) */
+  readonly delayMs: number
+}>[] = [
+  { count: 14, reach: 150, delayMs: 0 },
+  { count: 14, reach: 104, delayMs: 170 },
+]
+
+interface ConfettiPiece {
+  readonly key: string
+  readonly x: number
+  readonly y: number
+  readonly rot: number
+  readonly delayMs: number
+  /** ۰ = مربع · ۱ = دایره · ۲ = نوار */
+  readonly variant: number
+}
+
+/** دو موج در دوران کامل؛ موج دوم میان ذرات موج اول می‌نشیند */
+const CONFETTI_PIECES: readonly ConfettiPiece[] = CONFETTI_WAVES.flatMap((wave, w) =>
+  Array.from({ length: wave.count }, (_, i) => {
+    const angle = ((2 * Math.PI) / wave.count) * i + (w * Math.PI) / wave.count
+    const n = w * wave.count + i
+    return {
+      key: `${w}-${i}`,
+      // کمی فشرده در راستای عمودی و رو به بالا: ذرات کمتر روی بنرِ زیر حلقه بنشینند
+      x: Math.round(Math.cos(angle) * wave.reach),
+      y: Math.round(Math.sin(angle) * wave.reach * 0.85 - 14),
+      rot: (n % 2 === 0 ? 1 : -1) * (240 + n * 26),
+      delayMs: wave.delayMs + i * 26,
+      variant: n % 3,
+    }
+  }),
+)
+
 function ConfettiBurst() {
   return (
-    <span className={styles.confettiBurst} aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} className={styles.confettiDot} style={{ animationDelay: `${i * 70}ms` }} />
+    <span className={styles.confettiBurst} aria-hidden="true" data-testid="confetti">
+      {CONFETTI_PIECES.map((piece) => (
+        <i
+          key={piece.key}
+          className={`${styles.confettiDot}${
+            piece.variant === 1 ? ` ${styles.confettiRound}` : piece.variant === 2 ? ` ${styles.confettiRibbon}` : ''
+          }`}
+          style={
+            {
+              '--cx': `${piece.x}px`,
+              '--cy': `${piece.y}px`,
+              '--rot': `${piece.rot}deg`,
+              animationDelay: `${piece.delayMs}ms`,
+            } as CSSProperties
+          }
+        />
       ))}
     </span>
   )
