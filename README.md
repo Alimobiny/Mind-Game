@@ -110,7 +110,7 @@ interface ExerciseDefinition<Config, State, Trial, Answer> {
 
 1. پوشه `src/modules/<domain>/games/<game>/` با `engine.ts` (خالص) + `*.tsx` (UI) + تست قطعی + `meta.ts` (**متادیتای کامل `ExerciseMeta`** شامل id/version/contentVersion، خانواده، نام انگلیسی و کلیدواژه‌ها)
 2. `configForDifficulty(difficulty)` در همان engine
-3. ثبت در `src/modules/catalog.ts` (متا + id در `ExerciseId`/`ALL_EXERCISE_IDS`)، یک خط در نقشهٔ `DEFINITIONS` و یک case در `createExerciseConfig` (هر دو در `src/modules/index.ts`)، و یک loader در `GAME_LOADERS` داخل `src/pages/ExercisePage.tsx` — تایپ `Record<ExerciseId, …>` جاماندن هر مورد را در زمان کامپایل خطا می‌دهد
+3. ثبت در `src/modules/catalog.ts` (متا + id در `ExerciseId`/`ALL_EXERCISE_IDS`)، یک خط در نقشهٔ `DEFINITIONS` و یک case در `baseExerciseConfig` (هر دو در `src/modules/index.ts` — رجیستری همگام و مرجع تست‌ها)، و **دو loader در `src/modules/exercise-loaders.ts`**: `GAME_LOADERS` (کامپوننت) و `ENGINE_LOADERS` (موتور — مسیر اجرا؛ آرگومان‌های `createConfig` عیناً همان case همگام) — تایپ `Record<ExerciseId, …>` جاماندن هر مورد را در زمان کامپایل خطا می‌دهد و نگهبان `src/modules/exercise-loaders.test.ts` هم‌ارزی دو مسیر را برای هر بازی × هر سطح × هر حالت گزینه می‌سنجد
 4. `npm run catalog` برای بازتولید `docs/GAMES-CATALOG.md` (تست drift پاس نشود)
 5. GameShell بدون تغییر، اجرا و ذخیره‌سازی را انجام می‌دهد
 6. **گاردهای الزامی کامپوننت** (درس‌های باگ‌یابی نشست ۲، همه در `useTrialGuards`): قفل پاسخ علیه double-fire (بازشدن قفل روی ردِ ذخیره‌سازی) · عدم `advance` پس از `result.sessionCompleted` · تایمرهای ردیابی‌شده با پاک‌سازی + re-arm مهلت پس از rollback (سقف ۲/۳ث)

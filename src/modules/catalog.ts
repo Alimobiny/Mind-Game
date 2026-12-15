@@ -1,9 +1,10 @@
 import type { ExerciseMeta } from '../core/registry/game-registry'
 import { COGNITIVE_DOMAINS } from '../core/types'
 // ─── کاتالوگ متادیتا — فقط متا، بدون هیچ موتوری ───
-// صفحات فهرست‌محور (خانه/برنامه/گزارش/سفر) از همین‌جا می‌خوانند تا موتورهای
-// بازی به باندل اولیه کشیده نشوند؛ موتورها فقط در modules/index.ts (سمت
-// اجرا) کنار این کاتالوگ می‌نشینند. هر بازی متای کامل ExerciseMeta را در
+// همهٔ صفحات متا را از همین‌جا می‌خوانند (خانه/برنامه/گزارش/سفر و — از نشست ۲۱ —
+// صفحهٔ تمرین) تا موتورهای بازی به باندل اولیه کشیده نشوند. رجیستری همگامِ
+// موتورها (modules/index.ts) مرجع تست‌هاست و مسیر اجرا موتور هر بازی را تنبل
+// از modules/exercise-loaders.ts می‌آورد. هر بازی متای کامل ExerciseMeta را در
 // meta.ts پوشهٔ خودش دارد — یک الگوی واحد، بدون متای inline.
 
 import { NUMBER_SEQUENCE_META_FA } from './working-memory/games/number-sequence/meta'

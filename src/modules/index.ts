@@ -1,13 +1,23 @@
-import { clampCustomStageCount, policyStageCount } from '../core/difficulty/stage-counts'
 import { GameRegistry } from '../core/registry/game-registry'
 import type { AnyExerciseDefinition } from '../core/registry/game-registry'
 import type { ExerciseConfig } from '../core/types'
+import { applyStageCount, resolveStageCount, type CreateExerciseConfigOptions } from './exercise-config'
 import { ALL_EXERCISE_IDS, GAME_CATALOG, type ExerciseId } from './catalog'
+
+// نوع گزینه‌های config این‌جا هم بازصادر می‌شود تا مصرف‌کننده‌های پیشینِ این
+// فایل (تست‌ها) بدون تغییر import کارشان را ادامه بدهند
+export type { CreateExerciseConfigOptions }
+
 // ─── سمت موتور رجیستری ───
 // متادیتا (بدون موتور) در src/modules/catalog.ts زندگی می‌کند؛ این فایل فقط
 // موتورها را کنار همان کاتالوگ می‌نشاند: نقشهٔ id→definition + تک‌نمونهٔ
 // رجیستری + سازندهٔ config. اعتبارسنجی meta↔engine در GameRegistry.register
 // و تست registry-invariants نگه داشته می‌شود.
+// از نشست ۲۱ این فایل **مرجع همگام** است (تست‌ها و اسکریپت‌ها)؛ صفحهٔ تمرین
+// موتور هر بازی را تنبل از exercise-loaders.ts می‌آورد تا ۳۷ موتور و بانک‌های
+// متنی به chunk اولیهٔ صفحه نکشیده شوند. نگهبانِ هم‌ارزی دو مسیر:
+// exercise-loaders.test.ts — هر تغییر آرگومان در baseExerciseConfig باید در
+// ENGINE_LOADERS هم بیاید و گرنه آن تست همان‌جا می‌گیرد.
 
 import {
   NUMBER_SEQUENCE_ID,
@@ -195,8 +205,8 @@ import {
 /**
  * نقشهٔ id→موتور — Record روی ExerciseId یعنی جاماندن هر بازی در زمان
  * کامپایل خطا می‌دهد (نه در زمان اجرا). افزودن بازی: پوشه + متا + یک
- * خط در این نقشه + یک case در createExerciseConfig + یک loader در
- * ExercisePage.
+ * خط در این نقشه + یک case در baseExerciseConfig + دو loader در
+ * exercise-loaders.ts (GAME_LOADERS و ENGINE_LOADERS).
  */
 const DEFINITIONS: Record<ExerciseId, AnyExerciseDefinition> = {
   [NUMBER_SEQUENCE_ID]: numberSequenceDefinition,
@@ -259,60 +269,20 @@ export const appRegistry: GameRegistry = createAppRegistry()
 export const DEFINED_EXERCISE_IDS: readonly ExerciseId[] = ALL_EXERCISE_IDS
 
 /**
- * فیلدهای شمارش مرحله که موتورها بسته به بازی به کار می‌برند —
- * totalTrials (رایج)، trials (بازی‌های کلامی-شنیداری) و trialCount (کارت‌مرتب‌سازی).
- */
-type StageCountConfig = ExerciseConfig & {
-  readonly totalTrials?: number
-  readonly trials?: number
-  readonly trialCount?: number
-}
-
-/**
- * بازنویسی فیلد شمارش مرحله با مقدار نردبان سیاست — موتورها isComplete و
- * nextTrial را از config خودشان می‌خوانند، پس همین بازنویسی در سطح اتصال
- * کافی است و بدنهٔ موتورها دست نمی‌خورد. null یعنی بازی موتور-مولف است.
- */
-function withPolicyStageCount(config: StageCountConfig, stageCount: number | null): StageCountConfig {
-  if (stageCount === null) return config
-  if (config.totalTrials !== undefined) return { ...config, totalTrials: stageCount }
-  if (config.trials !== undefined) return { ...config, trials: stageCount }
-  if (config.trialCount !== undefined) return { ...config, trialCount: stageCount }
-  return config
-}
-
-/**
- * گزینه‌های اختیاری جلسه — تعداد مرحلهٔ «دلخواه» کاربر (ذخیره‌شده در
- * تنظیمات همان بازی) بر نردبان سیاست مقدم است.
- */
-export interface CreateExerciseConfigOptions {
-  readonly stageCount?: number
-  /**
-   * حافظهٔ «دیده‌شده‌ها» (نشست ۱۸) — متن محرک‌های دیده‌شده در جلسه‌های
-   * اخیر همین سطح، از رویدادهای خام مراحل. بازی‌های دارای بانک متن آن را
-   * به کار می‌برند (بلندخوانی، شمارش هجا — و از نشست ۲۰: ترکیب واژه و
-   * یادآوری شنیداری)؛ نبودش = رفتار پیشین.
-   */
-  readonly recentTexts?: readonly string[]
-}
-
-/**
  * ساخت config کامل بازی برای سطح دشواری داده‌شده — نقطهٔ واحد اتصال
  * «difficulty انتخابی کاربر» به پیکربندی موتور همان بازی + اعمال تعداد
  * مرحله: دلخواه کاربر > نردبان استاندارد (core/difficulty/stage-counts.ts،
- * باند ۱٫۵-۳ دقیقه) > مقدار پیش‌فرض موتور.
+ * باند ۱٫۵-۳ دقیقه) > مقدار پیش‌فرض موتور. سیاست شمار مرحله در
+ * exercise-config.ts زندگی می‌کند (مشترک با مسیر تنبل).
  */
 export function createExerciseConfig(
   exerciseId: string,
   difficulty: number,
   options?: CreateExerciseConfigOptions,
 ): ExerciseConfig {
-  const stageCount =
-    options?.stageCount !== undefined
-      ? clampCustomStageCount(exerciseId, options.stageCount)
-      : policyStageCount(exerciseId, difficulty)
+  const stageCount = resolveStageCount(exerciseId, difficulty, options)
   const base = baseExerciseConfig(exerciseId, difficulty, stageCount, options?.recentTexts)
-  return withPolicyStageCount(base, stageCount)
+  return applyStageCount(base, stageCount)
 }
 
 function baseExerciseConfig(

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { ComponentType, LazyExoticComponent } from 'react'
+import type { LazyExoticComponent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { GameShell } from '../components/game/GameShell'
 import type { ActiveGameContext } from '../components/game/GameShell'
@@ -30,16 +30,16 @@ import type { ProgramRunRecord, TrainingPlanItem, TrainingPlanRecord } from '../
 import { RECENT_CONTENT_EXERCISE_IDS, loadRecentStimulusTexts } from '../core/content/recent-stimuli'
 import { getAppData } from '../data/app-data'
 import { PROGRAM_TEXTS_FA } from '../i18n/fa'
-import { appRegistry as registry, createExerciseConfig } from '../modules'
+import { catalogById } from '../modules/catalog'
 import type { ExerciseId } from '../modules/catalog'
+import { GAME_LOADERS, loadExerciseEngine } from '../modules/exercise-loaders'
+import type { GameComponent, LoadedExerciseEngine } from '../modules/exercise-loaders'
+import { buildExerciseConfig } from '../modules/exercise-config'
 import { getSharedSpeech } from '../modules/verbal-auditory/audio/speech'
 import { TypeGlyph } from '../components/icons/TypeGlyphs'
 import { DOMAIN_LABELS_FA, EXERCISE_TYPE_LABELS_FA, FAMILY_LABELS_FA } from '../i18n/fa'
 import { formatDuration, toFaDigits } from '../utils/format'
 import styles from './exercise.module.css'
-
-/** پراپ کامپوننت بازی — ctx پوستهٔ مشترک؛ auditory فقط ان-بک شنیداری */
-type GameComponent = ComponentType<{ ctx: ActiveGameContext; auditory?: boolean }>
 
 /** بازی‌هایی که صدای دستگاه را می‌دهند — فهرست صداها زودتر بار می‌شود */
 const AUDIO_EXERCISE_IDS: ReadonlySet<string> = new Set([
@@ -47,53 +47,6 @@ const AUDIO_EXERCISE_IDS: ReadonlySet<string> = new Set([
   'audio-recall',
   'word-blend',
 ])
-
-/**
- * بارگذاری تنبل هر بازی — به‌جای این‌که هر ۳۷ کامپوننت در یک chunk تمرینِ
- * ۱۳۵KB بسته شوند، فقط بازیِ در حال اجرا دانلود و parse می‌شود (~۳-۶KB).
- * پیش‌واکشی در مونت صفحه (زیر) حین انتخاب سطح/دستورالعمل، سوسپنس را
- * عملاً نامرئی می‌کند. تایپ Record<ExerciseId, …> یعنی جاماندن loader هر
- * بازی در زمان کامپایل خطا می‌دهد (نه در زمان اجرا).
- */
-const GAME_LOADERS: Readonly<Record<ExerciseId, () => Promise<{ default: GameComponent }>>> = {
-  'number-sequence': () => import('../modules/working-memory/games/number-sequence/NumberSequenceGame').then((m) => ({ default: m.NumberSequenceGame })),
-  'n-back': () => import('../modules/working-memory/games/n-back/NBackGame').then((m) => ({ default: m.NBackGame })),
-  'dual-n-back': () => import('../modules/working-memory/games/dual-n-back/DualNBackGame').then((m) => ({ default: m.DualNBackGame })),
-  'dual-n-back-auditory': () => import('../modules/working-memory/games/dual-n-back/DualNBackGame').then((m) => ({ default: m.DualNBackGame })),
-  'pasat': () => import('../modules/processing-speed/games/pasat/PasatGame').then((m) => ({ default: m.PasatGame })),
-  'associative-pairs': () => import('../modules/long-term-memory/games/associative-pairs/AssociativePairsGame').then((m) => ({ default: m.AssociativePairsGame })),
-  'go-no-go': () => import('../modules/attention-control/games/go-no-go/GoNoGoGame').then((m) => ({ default: m.GoNoGoGame })),
-  'stroop': () => import('../modules/attention-control/games/stroop/StroopGame').then((m) => ({ default: m.StroopGame })),
-  'calculation-20': () => import('../modules/processing-speed/games/calculation-20/Calculation20Game').then((m) => ({ default: m.Calculation20Game })),
-  'calculation-100': () => import('../modules/processing-speed/games/calculation-100/Calculation100Game').then((m) => ({ default: m.Calculation100Game })),
-  'continuous-countdown': () => import('../modules/processing-speed/games/continuous-countdown/ContinuousCountdownGame').then((m) => ({ default: m.ContinuousCountdownGame })),
-  'missing-operator': () => import('../modules/processing-speed/games/missing-operator/MissingOperatorGame').then((m) => ({ default: m.MissingOperatorGame })),
-  'number-comparison': () => import('../modules/processing-speed/games/number-comparison/NumberComparisonGame').then((m) => ({ default: m.NumberComparisonGame })),
-  'memorise-grid': () => import('../modules/visual-spatial/games/memorise-grid/MemoriseGridGame').then((m) => ({ default: m.MemoriseGridGame })),
-  'spatial-sequence': () => import('../modules/visual-spatial/games/spatial-sequence/SpatialSequenceGame').then((m) => ({ default: m.SpatialSequenceGame })),
-  'reaction-time': () => import('../modules/sensorimotor/games/reaction-time/ReactionTimeGame').then((m) => ({ default: m.ReactionTimeGame })),
-  'word-memory': () => import('../modules/verbal-auditory/games/word-memory/WordMemoryGame').then((m) => ({ default: m.WordMemoryGame })),
-  'syllable-counting': () => import('../modules/verbal-auditory/games/syllable-counting/SyllableCountingGame').then((m) => ({ default: m.SyllableCountingGame })),
-  'sequence-logic': () => import('../modules/reasoning/games/sequence-logic/SequenceLogicGame').then((m) => ({ default: m.SequenceLogicGame })),
-  'pattern-completion': () => import('../modules/reasoning/games/pattern-completion/PatternCompletionGame').then((m) => ({ default: m.PatternCompletionGame })),
-  'object-tracking': () => import('../modules/visual-spatial/games/object-tracking/ObjectTrackingGame').then((m) => ({ default: m.ObjectTrackingGame })),
-  'mental-rotation': () => import('../modules/visual-spatial/games/mental-rotation/MentalRotationGame').then((m) => ({ default: m.MentalRotationGame })),
-  'mirror-clock': () => import('../modules/visual-spatial/games/mirror-clock/MirrorClockGame').then((m) => ({ default: m.MirrorClockGame })),
-  'block-height': () => import('../modules/visual-spatial/games/block-height/BlockHeightGame').then((m) => ({ default: m.BlockHeightGame })),
-  'task-switching': () => import('../modules/attention-control/games/task-switching/TaskSwitchingGame').then((m) => ({ default: m.TaskSwitchingGame })),
-  'operation-span': () => import('../modules/working-memory/games/operation-span/OperationSpanGame').then((m) => ({ default: m.OperationSpanGame })),
-  'symmetry-span': () => import('../modules/visual-spatial/games/symmetry-span/SymmetrySpanGame').then((m) => ({ default: m.SymmetrySpanGame })),
-  'rule-discovery-card-sorting': () => import('../modules/reasoning/games/rule-discovery-card-sorting/RuleDiscoveryCardSortingGame').then((m) => ({ default: m.RuleDiscoveryCardSortingGame })),
-  'reading-aloud': () => import('../modules/verbal-auditory/games/reading-aloud/ReadingAloudGame').then((m) => ({ default: m.ReadingAloudGame })),
-  'word-scramble': () => import('../modules/verbal-auditory/games/word-scramble/WordScrambleGame').then((m) => ({ default: m.WordScrambleGame })),
-  'audio-recall': () => import('../modules/verbal-auditory/games/audio-recall/AudioRecallGame').then((m) => ({ default: m.AudioRecallGame })),
-  'word-blend': () => import('../modules/verbal-auditory/games/word-blend/WordBlendGame').then((m) => ({ default: m.WordBlendGame })),
-  'simon-task': () => import('../modules/attention-control/games/simon/SimonGame').then((m) => ({ default: m.SimonGame })),
-  'attentional-blink': () => import('../modules/attention-control/games/attentional-blink/AttentionalBlinkGame').then((m) => ({ default: m.AttentionalBlinkGame })),
-  'running-span': () => import('../modules/working-memory/games/running-span/RunningSpanGame').then((m) => ({ default: m.RunningSpanGame })),
-  'change-detection': () => import('../modules/visual-spatial/games/change-detection/ChangeDetectionGame').then((m) => ({ default: m.ChangeDetectionGame })),
-  'progressive-matrices': () => import('../modules/reasoning/games/progressive-matrices/ProgressiveMatricesGame').then((m) => ({ default: m.ProgressiveMatricesGame })),
-}
 
 const GAME_COMPONENTS: Readonly<Record<string, LazyExoticComponent<GameComponent>>> =
   Object.fromEntries(Object.entries(GAME_LOADERS).map(([id, load]) => [id, lazy(load)])) as Record<
@@ -158,12 +111,32 @@ interface RecentStimuli {
 function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   const navigate = useNavigate()
 
-  // پیش‌واکشی کامپوننت بازی حین انتخاب سطح/دستورالعمل — سوسپنس تقریباً
-  // هرگز دیده نمی‌شود و فقط یک میکرو-chunk (~۳-۶KB) اضافه بار می‌شود
+  // کامپوننت و موتورِ بازیِ همین تمرین، هر دو در مونت صفحه و در پس‌زمینهٔ
+  // انتخاب سطح/دستورالعمل بار می‌شوند (نشست ۲۱): سوسپنس و انتظارِ موتور
+  // عملاً هرگز دیده نمی‌شود و فقط chunkهای همان بازی دانلود می‌شود — نه
+  // هر ۳۷ موتور و بانک متنی. خطا (آفلاین و chunk در کش نیست) روی صفحه
+  // می‌آید و «تلاش دوباره» بارگذاری را از نو می‌سازد.
+  const [engine, setEngine] = useState<LoadedExerciseEngine | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadRetryKey, bumpLoadRetry] = useReducer((x: number) => x + 1, 0)
+  const engineId = catalogById(exerciseId)?.id as ExerciseId | undefined
   useEffect(() => {
-    const load = GAME_LOADERS[exerciseId as ExerciseId]
-    if (load !== undefined) void load()
-  }, [exerciseId])
+    if (engineId === undefined) return
+    let cancelled = false
+    setEngine(null)
+    setLoadFailed(false)
+    void Promise.all([GAME_LOADERS[engineId](), loadExerciseEngine(engineId)]).then(
+      ([, loaded]) => {
+        if (!cancelled) setEngine(loaded)
+      },
+      () => {
+        if (!cancelled) setLoadFailed(true)
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [engineId, loadRetryKey])
 
   // بارگذاری زودهنگام فهرست صداهای دستگاه برای بازی‌های صوتی — کروم فهرست
   // را ناهم‌زمان می‌دهد؛ پیش‌تر اولین بار وسط شمارش معکوس پرسیده می‌شد و
@@ -172,7 +145,8 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     if (AUDIO_EXERCISE_IDS.has(exerciseId)) void getSharedSpeech().whenVoicesResolved()
   }, [exerciseId])
   const [, setSearchParams] = useSearchParams()
-  const registered = registry.get(exerciseId)
+  // متادیتا بدون موتور (کاتالوگ) — صفحهٔ انتخاب سطح به موتور نیاز ندارد
+  const meta = catalogById(exerciseId)
 
   const [difficulty, setDifficulty] = useState(1)
   const [difficultyConfirmed, setDifficultyConfirmed] = useState(false)
@@ -206,51 +180,51 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
 
   // تنظیمات ذخیره‌شدهٔ این بازی (تعداد مرحلهٔ دلخواه) — یک‌بار برای هر بازی
   useEffect(() => {
-    if (!appData || !registered || settingsLoadedFor === registered.meta.id) return
+    if (!appData || !meta || settingsLoadedFor === meta.id) return
     let cancelled = false
-    setSettingsLoadedFor(registered.meta.id)
-    void appData.settings.get(registered.meta.id).then((record) => {
+    setSettingsLoadedFor(meta.id)
+    void appData.settings.get(meta.id).then((record) => {
       if (!cancelled) setCustomStages(record?.customStageCount ?? null)
     })
     return () => {
       cancelled = true
     }
-  }, [appData, registered, settingsLoadedFor])
+  }, [appData, meta, settingsLoadedFor])
 
   // محاسبه سطح پیشنهادی از تاریخچه جلسات — با هر بازگشت به picker تازه می‌شود.
   // در حالت زنجیره، سطح از آیتم طرح می‌آید و این محاسبه معلق است.
   useEffect(() => {
-    if (!appData || !registered || runDate) return
+    if (!appData || !meta || runDate) return
     let cancelled = false
     void (async () => {
-      const history = await appData.sessions.listByExercise(registered.meta.id)
+      const history = await appData.sessions.listByExercise(meta.id)
       if (cancelled) return
       const todayIso = toLocalIsoDate(Date.now())
-      const result = computeAdaptiveDifficulty(history, todayIso, registered.meta.id)
+      const result = computeAdaptiveDifficulty(history, todayIso, meta.id)
       setAdaptive(result)
       setDifficulty(result.recommendedLevel)
     })()
     return () => {
       cancelled = true
     }
-  }, [appData, registered, progressRefreshKey, runDate])
+  }, [appData, meta, progressRefreshKey, runDate])
 
   // خواندن حافظهٔ «دیده‌شده‌ها» در پس‌زمینهٔ صفحهٔ انتخاب سطح، پیش از شروع جلسه.
   // بازی‌های بی‌حافظه همان‌جا برمی‌گردند و رفتارشان دست‌نخورده می‌ماند.
   useEffect(() => {
-    if (!appData || !registered || RECENT_CONTENT_EXERCISE_IDS[registered.meta.id] === undefined) return
+    if (!appData || !meta || RECENT_CONTENT_EXERCISE_IDS[meta.id] === undefined) return
     let cancelled = false
-    void loadRecentStimulusTexts(appData, registered.meta.id, difficulty).then((texts) => {
+    void loadRecentStimulusTexts(appData, meta.id, difficulty).then((texts) => {
       if (!cancelled) setRecentStimuli({ round: sessionRound, difficulty, texts })
     })
     return () => {
       cancelled = true
     }
-  }, [appData, registered, difficulty, sessionRound])
+  }, [appData, meta, difficulty, sessionRound])
 
   // حالت زنجیره: طرح را بارگذاری، سطح آیتم را بگذار، رکورد اجرا را تضمین کن
   useEffect(() => {
-    if (!appData || !runDate || !registered) return
+    if (!appData || !runDate || !meta) return
     let cancelled = false
     void (async () => {
       const plan = await appData.plans.getByDate(runDate)
@@ -277,9 +251,9 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appData, runDate, registered, exerciseId])
+  }, [appData, runDate, meta, exerciseId])
 
-  const renderTrial = useMemo(() => (registered ? renderGame(registered.meta.id) : null), [registered])
+  const renderTrial = useMemo(() => (meta ? renderGame(meta.id) : null), [meta])
 
   // آخرین مقادیر برای callbackهای async (الگوی ref همگام)
   const runRef = useRef<ProgramRunRecord | null>(null)
@@ -357,7 +331,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     [navigate, runDate],
   )
 
-  if (!registered) {
+  if (!meta) {
     return (
       <main className="app-shell">
         <div className={styles.notFound}>
@@ -370,8 +344,8 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     )
   }
 
-  // حالت زنجیره: تا آماده‌سازی طرح/رکورد اجرا، پیام آماده‌سازی (نه فلش picker)
-  if (runDate && (!difficultyConfirmed || !appData)) {
+  // حالت زنجیره: تا آماده‌سازی طرح/رکورد اجرا (و بارگذاری موتور)، پیام آماده‌سازی (نه فلش picker)
+  if (runDate && (!difficultyConfirmed || !appData || engine === null)) {
     return (
       <main className="app-shell">
         <p className={styles.runLoading} data-testid="run-loading">
@@ -388,28 +362,28 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     const levelUpRule = adaptive ? describeLevelUpRuleFa(adaptive) : ''
     // نردبان سیاست مرحله (باند ۱٫۵-۳ دقیقه) + تعداد دلخواه کاربر؛ مدت تقریبی
     // از ثانیه‌های هر مرحلهٔ همان بازی + سربار ثابت جلسه
-    const customizable = isStageCountCustomizable(registered.meta.id)
-    const presets = stageCountPresets(registered.meta.id, difficulty)
-    const bounds = stageCountBounds(registered.meta.id)
+    const customizable = isStageCountCustomizable(meta.id)
+    const presets = stageCountPresets(meta.id, difficulty)
+    const bounds = stageCountBounds(meta.id)
     const effectiveStages = customStages ?? presets.standard
-    const estimatedMinutes = estimateMinutesForStages(registered.meta.id, effectiveStages)
+    const estimatedMinutes = estimateMinutesForStages(meta.id, effectiveStages)
     return (
       <main className="app-shell">
-        <div className={styles.picker} data-domain={registered.meta.domain}>
+        <div className={styles.picker} data-domain={meta.domain}>
           <div className={styles.pickerHead}>
-            <span className={styles.pickerTile} data-type={registered.meta.exerciseType}>
-              <TypeGlyph type={registered.meta.exerciseType} size={24} />
+            <span className={styles.pickerTile} data-type={meta.exerciseType}>
+              <TypeGlyph type={meta.exerciseType} size={24} />
             </span>
-            <h1>{registered.meta.nameFa}</h1>
+            <h1>{meta.nameFa}</h1>
           </div>
           <div className={styles.pickerChips}>
-            <span className={styles.pickerChip} data-type={registered.meta.exerciseType}>
-              {EXERCISE_TYPE_LABELS_FA[registered.meta.exerciseType]}
+            <span className={styles.pickerChip} data-type={meta.exerciseType}>
+              {EXERCISE_TYPE_LABELS_FA[meta.exerciseType]}
             </span>
-            <span className={styles.pickerChip} data-family={registered.meta.family}>
-              خانواده: {FAMILY_LABELS_FA[registered.meta.family]}
+            <span className={styles.pickerChip} data-family={meta.family}>
+              خانواده: {FAMILY_LABELS_FA[meta.family]}
             </span>
-            {registered.meta.effects.map((effect) => (
+            {meta.effects.map((effect) => (
               <span key={effect} className={styles.pickerChip} data-domain={effect}>
                 {DOMAIN_LABELS_FA[effect]}
               </span>
@@ -432,7 +406,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
             onKeyDown={(e) => {
               // قرارداد کیبورد رادیو: کلیدهای جهت بین گزینه‌ها می‌چرخند
               // (در RTL، چپ/راست هم‌معنای بصری خودشان)
-              const levels = registered?.meta.difficultyLevels ?? []
+              const levels = meta?.difficultyLevels ?? []
               if (levels.length === 0) return
               const currentIndex = Math.max(0, levels.indexOf(difficulty))
               let next: number | null = null
@@ -447,7 +421,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
               }
             }}
           >
-            {registered.meta.difficultyLevels.map((level) => (
+            {meta.difficultyLevels.map((level) => (
               <button
                 type="button"
                 key={level}
@@ -538,7 +512,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
               // ذخیرهٔ انتخاب‌ها (سطح + تعداد مرحلهٔ دلخواه) برای یادآوری بازی بعدی
               if (appData) {
                 void appData.settings.put({
-                  exerciseId: registered.meta.id,
+                  exerciseId: meta.id,
                   lastDifficulty: difficulty,
                   customStageCount: customStages,
                 })
@@ -555,9 +529,47 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     )
   }
 
+  // موتور بازی هنوز بار نیامده (کاربر پیش از پایان دانلود «ادامه» زده) یا
+  // بارگذاری شکست خورده — GameShell هرگز با موتور نیمه‌آماده سوار نمی‌شود
+  if (loadFailed) {
+    return (
+      <main className="app-shell">
+        <div className={styles.notFound} data-domain={meta.domain}>
+          <h1>بازی بارگذاری نشد</h1>
+          <p className={styles.pickerHint}>اتصال اینترنت را بررسی کن و دوباره تلاش کن.</p>
+          <button type="button" className={styles.startButton} onClick={() => bumpLoadRetry()}>
+            تلاش دوباره
+          </button>
+          {runDate ? (
+            <Link to="/" className={styles.backLink}>
+              بازگشت به فهرست تمرین‌ها
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={styles.runBarSecondary}
+              onClick={() => setDifficultyConfirmed(false)}
+            >
+              بازگشت به انتخاب سطح
+            </button>
+          )}
+        </div>
+      </main>
+    )
+  }
+  if (engine === null) {
+    return (
+      <main className="app-shell">
+        <p className={styles.runLoading} data-testid="engine-loading" role="status">
+          در حال آماده‌سازی بازی…
+        </p>
+      </main>
+    )
+  }
+
   // بازی دارای بانک متن تا خواندن حافظهٔ همین دور و همین سطح منتظر می‌ماند —
   // نسخهٔ کهنه هرگز به جلسهٔ تازه نمی‌رسد
-  const needsRecentTexts = RECENT_CONTENT_EXERCISE_IDS[registered.meta.id] !== undefined
+  const needsRecentTexts = RECENT_CONTENT_EXERCISE_IDS[meta.id] !== undefined
   const recentReady =
     recentStimuli !== null && recentStimuli.round === sessionRound && recentStimuli.difficulty === difficulty
   if (needsRecentTexts && !recentReady) {
@@ -585,7 +597,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
       ? runNext.item
         ? (
             <RunNextBar
-              nextName={registry.get(runNext.item.exerciseId)?.meta.nameFa ?? runNext.item.exerciseId}
+              nextName={catalogById(runNext.item.exerciseId)?.nameFa ?? runNext.item.exerciseId}
               onGo={() => goNextExercise(runNext.item as TrainingPlanItem)}
               onStop={leaveRun}
             />
@@ -599,8 +611,8 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     <main className="app-shell">
       <GameShell
         key={sessionRound}
-        registered={registered}
-        config={createExerciseConfig(registered.meta.id, difficulty, configOptions)}
+        registered={engine}
+        config={buildExerciseConfig(engine.createConfig, meta.id, difficulty, configOptions)}
         deps={appData}
         renderTrial={(ctx) => renderTrial?.(ctx) ?? null}
         autoStart={runDate !== null}
