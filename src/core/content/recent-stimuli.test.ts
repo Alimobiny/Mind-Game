@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { InMemorySessionRepository, InMemoryTrialEventRepository } from '../../data/repositories/in-memory-repositories'
-import { RECENT_TEXTS_CAP, loadRecentStimulusTexts, recentStimulusTexts } from './recent-stimuli'
+import {
+  RECENT_CONTENT_EXERCISE_IDS,
+  RECENT_TEXTS_CAP,
+  loadRecentStimulusTexts,
+  recentStimulusTexts,
+} from './recent-stimuli'
 import { toTrialEventRecord } from '../types/trial'
 import type { SessionRecord } from '../types/session'
 
@@ -132,6 +137,71 @@ describe('recentStimulusTexts', () => {
       }, 1),
     )
     expect(await recentStimulusTexts({ sessions, trialEvents }, 'reading-aloud', 1, 3)).toEqual([])
+  })
+})
+
+describe('نشست ۲۰ — متن‌های چندگانه و دو بازی صوتی', () => {
+  /** درج یک مرحله با چند متن — مثل واژه‌های مطالعهٔ یادآوری شنیداری */
+  async function addMultiTrial(
+    events: InMemoryTrialEventRepository,
+    sessionId: string,
+    trialIndex: number,
+    texts: readonly string[],
+  ): Promise<void> {
+    await events.append(
+      toTrialEventRecord(
+        sessionId,
+        1,
+        '1.0.0',
+        {
+          trialIndex,
+          stimulus: { texts, studyWords: texts },
+          expected: texts,
+          given: texts,
+          outcome: 'correct',
+          correct: true,
+          reactionTimeMs: 1000,
+        },
+        trialIndex,
+      ),
+    )
+  }
+
+  it('هر متنِ stimulus.texts خوانده می‌شود — تازه‌ترین رویداد اول، ترتیب متن‌ها در رویداد حفظ می‌شود', async () => {
+    const sessions = new InMemorySessionRepository()
+    const trialEvents = new InMemoryTrialEventRepository()
+    await sessions.create(session('a', 'audio-recall', 1, 10))
+    await addMultiTrial(trialEvents, 'a', 0, ['آب', 'ماه', 'کوه'])
+    await addMultiTrial(trialEvents, 'a', 1, ['گل', 'آب', 'سیب']) // «آب» تکرار در دو مرحله
+    const recent = await recentStimulusTexts({ sessions, trialEvents }, 'audio-recall', 1, 4)
+    expect(recent).toEqual(['گل', 'آب', 'سیب', 'ماه', 'کوه'])
+  })
+
+  it('ترکیب واژه و یادآوری شنیداری در فهرست بازی‌های دارای حافظه‌اند — چهار جلسه', () => {
+    expect(RECENT_CONTENT_EXERCISE_IDS['word-blend']).toBe(4)
+    expect(RECENT_CONTENT_EXERCISE_IDS['audio-recall']).toBe(4)
+  })
+
+  it('loadRecentStimulusTexts برای ترکیب واژه فهرست را برمی‌گرداند', async () => {
+    const sessions = new InMemorySessionRepository()
+    const trialEvents = new InMemoryTrialEventRepository()
+    await sessions.create(session('w', 'word-blend', 2, 10))
+    await addTrial(trialEvents, 'w', 2, 0, 'کتابخانه')
+    expect(await loadRecentStimulusTexts({ sessions, trialEvents }, 'word-blend', 2)).toEqual(['کتابخانه'])
+  })
+
+  it('سقف درون یک جلسه هم دقیق است — جلسهٔ ۶۰ واژه‌ای فهرست را از سقف نگذراند', async () => {
+    const sessions = new InMemorySessionRepository()
+    const trialEvents = new InMemoryTrialEventRepository()
+    await sessions.create(session('a', 'audio-recall', 5, 10))
+    for (let t = 0; t < 20; t += 1) {
+      await addMultiTrial(trialEvents, 'a', t, [`واژهٔ ${t}-۱`, `واژهٔ ${t}-۲`, `واژهٔ ${t}-۳`])
+    }
+    const recent = await recentStimulusTexts({ sessions, trialEvents }, 'audio-recall', 5, 4)
+    expect(recent).toHaveLength(RECENT_TEXTS_CAP)
+    expect(recent[0]).toBe('واژهٔ 19-۱')
+    // ۴۸ متن = ۱۶ مرحله × ۳: از مرحلهٔ ۱۹ تا مرحلهٔ ۴ — کهنه‌ترین، متن سومِ مرحلهٔ ۴
+    expect(recent.at(-1)).toBe('واژهٔ 4-۳')
   })
 })
 

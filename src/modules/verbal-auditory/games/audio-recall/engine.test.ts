@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { AUDIO_WORDS_FA, audioRecallDefinition as def, configForDifficulty } from './engine'
-import type { AudioRecallState, AudioRecallTrial } from './engine'
+import type { AudioRecallConfig, AudioRecallState, AudioRecallTrial } from './engine'
+import { policyStageCount } from '../../../../core/difficulty/stage-counts'
 
 /**
  * تست‌های یادآوری شنیداری — موتور قطعی؛ ارائه (صدا/نمایش) در کامپوننت است.
@@ -12,8 +13,8 @@ const SEED = 42
 function fullSession(
   difficulty: number,
   answerOf: (t: AudioRecallTrial) => readonly string[] | null,
+  config = configForDifficulty(difficulty),
 ) {
-  const config = configForDifficulty(difficulty)
   let state = def.createSession('s1', config, SEED)
   const trials: AudioRecallTrial[] = []
   for (let i = 0; i < config.trials; i += 1) {
@@ -23,6 +24,24 @@ function fullSession(
     state = def.submitAnswer(state, answerOf(next.trial), 4000) as AudioRecallState
   }
   return { state, trials, config }
+}
+
+/** یک جلسهٔ کامل با پاسخ درست — واژه‌های مطالعهٔ همهٔ مراحل را به ترتیب برمی‌گرداند */
+function playWords(config: AudioRecallConfig, seed: number = SEED): string[] {
+  let state = def.createSession('s', config, seed)
+  const words: string[] = []
+  for (let i = 0; i < config.trials; i += 1) {
+    const next = def.nextTrial(state)
+    words.push(...next.trial.studyWords)
+    state = def.submitAnswer(next.state, next.trial.studyWords, 1000) as AudioRecallState
+  }
+  return words
+}
+
+/** جلسه با شمار مرحلهٔ نردبان سیاست و حافظهٔ اخیر */
+function studyWordsOf(difficulty: number, recent: readonly string[] = [], seed = SEED): string[] {
+  const trials = policyStageCount('audio-recall', difficulty) ?? 6
+  return playWords({ ...configForDifficulty(difficulty, recent), trials }, seed)
 }
 
 describe('configForDifficulty', () => {
@@ -90,6 +109,60 @@ describe('داوری و امتیازدهی', () => {
   it('بی‌پاسخ (null) → omission', () => {
     const { state } = fullSession(1, () => null)
     expect(state.results.every((r) => r.outcome === 'omission')).toBe(true)
+  })
+})
+
+describe('حافظهٔ «دیده‌شده‌ها» — نشست ۲۰', () => {
+  it('در هیچ سطحی واژه‌ای در یک جلسه دو بار نمی‌آید — با شمار مرحلهٔ سیاست (تا ۴۲ واژه)', () => {
+    for (let difficulty = 1; difficulty <= 5; difficulty += 1) {
+      const words = studyWordsOf(difficulty)
+      const expected = (policyStageCount('audio-recall', difficulty) ?? 6) * configForDifficulty(difficulty).spanCount
+      expect(words, `سطح ${difficulty}`).toHaveLength(expected)
+      expect(new Set(words).size, `سطح ${difficulty}: واژهٔ تکراری در جلسه`).toBe(words.length)
+      for (const word of words) expect(AUDIO_WORDS_FA).toContain(word)
+    }
+  })
+
+  it('واژه‌های جلسهٔ اخیر دور می‌مانند', () => {
+    const first = studyWordsOf(1)
+    const second = studyWordsOf(1, first, 7)
+    for (const word of second) expect(first, `واژهٔ تکراری از جلسهٔ اخیر: ${word}`).not.toContain(word)
+  })
+
+  it('وقتی همهٔ بانک «دیده‌شده» است، کهنه‌ترین‌ها آزاد می‌شوند و جلسه کامل می‌ماند', () => {
+    // ترتیب فهرست: جدید → قدیم؛ کهنه‌ترین در انتهاست و اول آزاد می‌شود
+    const recent = [...AUDIO_WORDS_FA].reverse()
+    const words = studyWordsOf(1, recent)
+    expect(words).toHaveLength(12)
+    expect(new Set(words).size).toBe(12)
+    // دقیقاً دوازده واژهٔ کهنه‌ترین — نه هیچ واژهٔ دیگر
+    expect(new Set(words)).toEqual(new Set(recent.slice(-12)))
+  })
+
+  it('حواس‌پرتی هیچ مرحله واژهٔ هدفِ همین جلسه نیست', () => {
+    for (let difficulty = 1; difficulty <= 5; difficulty += 1) {
+      const trials = policyStageCount('audio-recall', difficulty) ?? 6
+      const { trials: played } = fullSession(difficulty, (t) => t.studyWords, { ...configForDifficulty(difficulty), trials })
+      const targets = new Set(played.flatMap((t) => [...t.studyWords]))
+      for (const t of played) {
+        for (const option of t.recallOptions) {
+          if (!t.studyWords.includes(option)) expect(targets, 'حواس‌پرتی = هدفِ جلسه').not.toContain(option)
+        }
+      }
+    }
+  })
+
+  it('متن محرک‌ها (texts) در رکورد مرحله ثبت می‌شود — خوراکِ حافظه', () => {
+    const { state } = fullSession(2, (t) => t.studyWords)
+    for (const record of state.results) {
+      const stimulus = record.stimulus as { texts: readonly string[]; studyWords: readonly string[] }
+      expect(stimulus.texts).toEqual(stimulus.studyWords)
+    }
+  })
+
+  it('configForDifficulty فهرست اخیر را دست‌نخورده به پیکربندی می‌رساند', () => {
+    expect(configForDifficulty(1).recentTexts).toBeUndefined()
+    expect(configForDifficulty(1, ['آب', 'ماه']).recentTexts).toEqual(['آب', 'ماه'])
   })
 })
 

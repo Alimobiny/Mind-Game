@@ -63,6 +63,42 @@ async function playReadingSession(page: Page): Promise<string[]> {
   return texts
 }
 
+/** یک جلسهٔ یادآوری شنیداری در سطح ۱ (۴ مرحله × ۳ واژه) — واژه‌های مطالعه را برمی‌گرداند */
+async function playAudioRecallSession(page: Page): Promise<string[]> {
+  const words: string[] = []
+  let progress = 0
+  for (let i = 0; i < 4; i += 1) {
+    // فاز ارائه خودکار پیش می‌رود (ریتم تایمری) — تا فاز بازیابی صبر
+    const recall = page.getByTestId('ar-recall')
+    await expect(recall).toBeVisible({ timeout: 30_000 })
+    const order = ((await recall.getAttribute('data-expected-order')) ?? '').split(',')
+    expect(order).toHaveLength(3)
+    words.push(...order)
+    for (const word of order) {
+      await page.locator(`[data-testid="ar-option"][data-word="${word}"]`).click()
+    }
+    await page.getByTestId('ar-submit').click()
+    progress = await waitProgressAdvance(page, progress)
+  }
+  await waitForResults(page)
+  return words
+}
+
+/** یک جلسهٔ ترکیب واژه در سطح ۱ (۱۱ مرحله) — واژه‌های هدف را برمی‌گرداند */
+async function playWordBlendSession(page: Page): Promise<string[]> {
+  const words: string[] = []
+  let progress = 0
+  for (let i = 0; i < 11; i += 1) {
+    await expect(page.getByTestId('wb-choices')).toBeVisible({ timeout: 30_000 })
+    const target = page.locator('[data-testid="wb-option"][data-correct="true"]')
+    words.push(((await target.textContent()) ?? '').trim())
+    await target.click()
+    progress = await waitProgressAdvance(page, progress)
+  }
+  await waitForResults(page)
+  return words
+}
+
 test.describe('Seen content memory', () => {
   test('شمارش هجا: دو جلسهٔ پیاپی بدون جملهٔ تکراری — و فراتر از بانک ۱۰ جمله‌ای', async ({
     page,
@@ -97,6 +133,39 @@ test.describe('Seen content memory', () => {
     const second = await playReadingSession(page)
     for (const text of second) expect(first, 'متن تکراری در جلسهٔ دوم').not.toContain(text)
     expect(new Set([...first, ...second]).size).toBe(4)
+    expect(getErrors(), 'بدون خطای صفحه').toEqual([])
+  })
+
+  test('یادآوری شنیداری: دو جلسهٔ پیاپی بدون واژهٔ تکراری — و فراتر از بانک ۲۴ واژه‌ای', async ({
+    page,
+  }) => {
+    const getErrors = trackPageErrors(page)
+    await startExercise(page, 'یادآوری شنیداری', 1)
+    const first = await playAudioRecallSession(page)
+    // پیش از نشست ۲۰، ۱۲ واژه از بانک ۲۴تایی با نمونه‌گیری تصادفی در هر مرحله می‌آمد و تکرار در جلسه عادی بود
+    expect(new Set(first).size, 'واژه‌های جلسهٔ اول یکتا').toBe(12)
+
+    await startNextSession(page)
+    const second = await playAudioRecallSession(page)
+    for (const word of second) expect(first, `واژهٔ تکراری در جلسهٔ دوم: ${word}`).not.toContain(word)
+    expect(new Set([...first, ...second]).size).toBe(24)
+    expect(getErrors(), 'بدون خطای صفحه').toEqual([])
+  })
+
+  test('ترکیب واژه: دو جلسهٔ پیاپی بدون واژهٔ تکراری — و فراتر از ۸ واژهٔ سطح ۱', async ({
+    page,
+  }) => {
+    const getErrors = trackPageErrors(page)
+    await startExercise(page, 'ترکیب واژه', 1)
+    const first = await playWordBlendSession(page)
+    expect(first.length, 'یازده مرحله').toBe(11)
+    expect(new Set(first).size, 'واژه‌های جلسهٔ اول یکتا').toBe(11)
+    for (const word of first) expect(word.length, 'واژهٔ ناموس').toBeGreaterThan(1)
+
+    await startNextSession(page)
+    const second = await playWordBlendSession(page)
+    for (const word of second) expect(first, `واژهٔ تکراری در جلسهٔ دوم: ${word}`).not.toContain(word)
+    expect(new Set([...first, ...second]).size).toBe(22)
     expect(getErrors(), 'بدون خطای صفحه').toEqual([])
   })
 })

@@ -17,7 +17,7 @@ export const WORD_BLEND_META_FA: ExerciseMeta = {
   keywordsFa: ['ترکیب صدا', 'ادغام واج', 'ساخت واژه از قطعات'],
   effects: ['verbal-auditory', 'working-memory'],
   version: '1.0.0',
-  contentVersion: '3',
+  contentVersion: '4',
   instructionsFa: [
     'قطعه‌های یک واژه، مثلاً «کت» و «اب»، یکی‌یکی و با فاصله خوانده می‌شوند.',
     'قطعه‌ها را در ذهنت به هم بچسبان و واژهٔ کامل را بساز: کتاب.',

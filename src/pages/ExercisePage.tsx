@@ -183,7 +183,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   const [settingsLoadedFor, setSettingsLoadedFor] = useState<string | null>(null)
   // برای شروع مجدد جلسه با همان تنظیمات: کلید جدید، manager جدید
   const [sessionRound, setSessionRound] = useState(0)
-  // حافظهٔ «دیده‌شده‌ها» — فقط بازی‌های دارای بانک متن (بلندخوانی، شمارش هجا)
+  // حافظهٔ «دیده‌شده‌ها» — بازی‌های دارای بانک متن (بلندخوانی، شمارش هجا، ترکیب واژه، یادآوری شنیداری)
   const [recentStimuli, setRecentStimuli] = useState<RecentStimuli | null>(null)
   // دشواری تطبیقی: سطح پیشنهادی سیستم + وضعیت رکورد
   const [adaptive, setAdaptive] = useState<AdaptiveDifficultyResult | null>(null)

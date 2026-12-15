@@ -289,8 +289,9 @@ export interface CreateExerciseConfigOptions {
   readonly stageCount?: number
   /**
    * حافظهٔ «دیده‌شده‌ها» (نشست ۱۸) — متن محرک‌های دیده‌شده در جلسه‌های
-   * اخیر همین سطح، از رویدادهای خام مراحل. فقط بازی‌های دارای بانک متن
-   * (بلندخوانی، شمارش هجا) آن را به کار می‌برند؛ نبودش = رفتار پیشین.
+   * اخیر همین سطح، از رویدادهای خام مراحل. بازی‌های دارای بانک متن آن را
+   * به کار می‌برند (بلندخوانی، شمارش هجا — و از نشست ۲۰: ترکیب واژه و
+   * یادآوری شنیداری)؛ نبودش = رفتار پیشین.
    */
   readonly recentTexts?: readonly string[]
 }
@@ -382,9 +383,9 @@ function baseExerciseConfig(
     case WORD_SCRAMBLE_ID:
       return wsConfigForDifficulty(difficulty)
     case AUDIO_RECALL_ID:
-      return arConfigForDifficulty(difficulty)
+      return arConfigForDifficulty(difficulty, recentTexts)
     case WORD_BLEND_ID:
-      return wbConfigForDifficulty(difficulty)
+      return wbConfigForDifficulty(difficulty, recentTexts)
     case SIMON_ID:
       return simonConfigForDifficulty(difficulty)
     case ATTENTIONAL_BLINK_ID:

@@ -17,7 +17,7 @@ export const AUDIO_RECALL_META_FA: ExerciseMeta = {
   keywordsFa: ['دهانه شنیداری', 'یادآوری صوتی', 'حافظه شنیداری'],
   effects: ['verbal-auditory', 'working-memory'],
   version: '1.0.0',
-  contentVersion: '2',
+  contentVersion: '3',
   instructionsFa: [
     'چند واژه یکی‌یکی و با فاصله با صدای دستگاه خوانده می‌شود. به ترتیبشان به خاطر بسپار.',
     'وقتی تمام شد، جدولی از واژه‌ها می‌آید. واژه‌هایی را که شنیدی به همان ترتیب انتخاب کن و «تأیید» را بزن.',

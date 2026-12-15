@@ -1,7 +1,7 @@
 import type { SessionRepository, TrialEventRepository } from '../../data/repositories/types'
 
 /**
- * حافظهٔ «دیده‌شده‌ها» — نشست ۱۸.
+ * حافظهٔ «دیده‌شده‌ها» — نشست ۱۸؛ گسترش نشست ۲۰.
  *
  * گزارش کاربر: «همهٔ جمله‌ها تکراری‌اند». دو ریشه داشت: بانک‌های کوچک و
  * نبودِ هرگونه حافظه از آنچه کاربر دیده است — بذر هر جلسه تازه و تصادفی
@@ -12,10 +12,19 @@ import type { SessionRepository, TrialEventRepository } from '../../data/reposit
  * که از قبل بود.
  *
  * موتورها خالص می‌مانند — فهرست را فقط در config می‌بینند.
+ *
+ * نشست ۲۰: دو بازی صوتیِ دارای بانک کوچک (ترکیب واژه، یادآوری شنیداری)
+ * به همین حافظه وصل شدند. یادآوری شنیداری چند متن در هر مرحله دارد و آن‌ها
+ * در stimulus.texts ثبت می‌کند — خواننده هر دو شکل را می‌فهمد.
  */
 
-/** سقف فهرست — کهنه‌تر از این از انتهای فهرست می‌افتد */
-export const RECENT_TEXTS_CAP = 40
+/**
+ * سقف فهرست — کهنه‌تر از این از انتهای فهرست می‌افتد. نشست ۲۰: از ۴۰ به ۴۸
+ * رسید تا یک جلسهٔ کاملِ سطح ۵ یادآوری شنیداری (۶ × ۷ = ۴۲ واژه) و سه جلسهٔ
+ * کاملِ سطح ۵ ترکیب واژه (۳ × ۱۶) پوشش داده شود؛ برای بازی‌های قبلی که هر
+ * جلسه کمتر از ۴۸ متن دارند، رفتار تغییری نمی‌کند.
+ */
+export const RECENT_TEXTS_CAP = 48
 
 /** بازی‌هایی که حافظهٔ «دیده‌شده‌ها» را در موتور خود به کار می‌برند */
 export const RECENT_CONTENT_EXERCISE_IDS: Readonly<Record<string, number>> = {
@@ -23,6 +32,10 @@ export const RECENT_CONTENT_EXERCISE_IDS: Readonly<Record<string, number>> = {
   'reading-aloud': 12,
   // جمله‌ها از واژه‌نامه ساخته می‌شوند و انبوه‌اند؛ سه جلسه فاصله کافی است
   'syllable-counting': 3,
+  // هر جلسه ۱۱ تا ۱۶ واژه؛ سقف ۴۸ ≈ سه جلسهٔ کامل در هر سطح
+  'word-blend': 4,
+  // هر جلسه ۱۲ تا ۴۲ واژه؛ سقف ۴۸ کل جلسهٔ اخیر را در هر سطح می‌پوشاند
+  'audio-recall': 4,
 }
 
 export interface RecentStimulusDeps {
@@ -30,11 +43,22 @@ export interface RecentStimulusDeps {
   readonly trialEvents: Pick<TrialEventRepository, 'listBySession'>
 }
 
-/** متن محرک اگر رکورد آن را به‌صورت رشته در stimulus.text دارد */
-function stimulusText(stimulus: unknown): string | null {
-  if (typeof stimulus !== 'object' || stimulus === null) return null
-  const text = (stimulus as { readonly text?: unknown }).text
-  return typeof text === 'string' && text.length > 0 ? text : null
+/**
+ * متن محرک‌های یک رویداد اگر رکورد آن‌ها را به‌صورت رشته در stimulus.text
+ * (یک متن) یا فهرست رشته در stimulus.texts (چند متن — مثل واژه‌های
+ * مطالعهٔ یادآوری شنیداری) داشته باشد
+ */
+function stimulusTexts(stimulus: unknown): readonly string[] {
+  if (typeof stimulus !== 'object' || stimulus === null) return []
+  const record = stimulus as { readonly text?: unknown; readonly texts?: unknown }
+  const out: string[] = []
+  if (typeof record.text === 'string' && record.text.length > 0) out.push(record.text)
+  if (Array.isArray(record.texts)) {
+    for (const item of record.texts) {
+      if (typeof item === 'string' && item.length > 0) out.push(item)
+    }
+  }
+  return out
 }
 
 /**
@@ -58,10 +82,13 @@ export async function recentStimulusTexts(
   for (const session of recentSessions) {
     if (texts.length >= RECENT_TEXTS_CAP) break
     const events = await deps.trialEvents.listBySession(session.id)
-    // رویدادهای یک جلسه قدیمی → جدید؛ برعکس خوانده می‌شود تا تازه‌ترین متن اول بیفتد
-    for (let i = events.length - 1; i >= 0; i -= 1) {
-      const text = stimulusText(events[i]?.stimulus)
-      if (text !== null && !texts.includes(text)) texts.push(text)
+    // رویدادهای یک جلسه قدیمی → جدید؛ برعکس خوانده می‌شود تا تازه‌ترین متن اول بیفتد.
+    // سقف درون جلسه هم دقیق است — جلسهٔ ۴۲ واژه‌ای فهرست را از ۴۸ نگذراند
+    for (let i = events.length - 1; i >= 0 && texts.length < RECENT_TEXTS_CAP; i -= 1) {
+      for (const text of stimulusTexts(events[i]?.stimulus)) {
+        if (texts.length >= RECENT_TEXTS_CAP) break
+        if (!texts.includes(text)) texts.push(text)
+      }
     }
   }
   return texts

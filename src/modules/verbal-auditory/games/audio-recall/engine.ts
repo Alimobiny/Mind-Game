@@ -9,6 +9,10 @@ import type {
 import { SeededRandom } from '../../../../core/randomization/seeded-random'
 import { deriveTrialSeed } from '../../../../core/randomization/derive-seed'
 import { accuracyPercent, summarizeOutcomes } from '../../../../core/scoring/scoring'
+import { AUDIO_WORDS_FA } from './word-bank'
+
+/** بانک واژه‌های کوتاه — متمایز و یک‌/دوهجایی برای شنیدن آسان (نشست ۲۰: در word-bank.ts) */
+export { AUDIO_WORDS_FA }
 
 /**
  * یادآوری شنیداری (Audio Recall) — حوزهٔ زبانی-شنیداری؛ موج زبانی.
@@ -20,15 +24,15 @@ import { accuracyPercent, summarizeOutcomes } from '../../../../core/scoring/sco
  *
  * موتور خالص است: محرک = متن واژه‌ها؛ نحوهٔ ارائه (صدا/نمایش) فقط تصمیم
  * کامپوننت است و در قطعیت و تست‌پذیری اثری ندارد.
+ *
+ * نشست ۲۰ — حافظهٔ «دیده‌شده‌ها»: واژه‌های مطالعهٔ کل جلسه از پیش و از بذر
+ * جلسه ساخته می‌شوند؛ در یک جلسه هیچ واژه‌ای دو بار نمی‌آید و واژه‌های
+ * جلسه‌های اخیر (config.recentTexts) دور می‌مانند. فهرست را موتور فقط در
+ * config می‌بیند و خالص می‌ماند.
  */
 
-/** بانک واژه‌های کوتاه — متمایز و تک‌هجایی/دوهجایی برای شنیدن آسان */
-export const AUDIO_WORDS_FA: readonly string[] = [
-  'آب', 'برف', 'باد', 'خاک', 'ماه', 'ستاره',
-  'کوه', 'دریا', 'رود', 'جنگل', 'گل', 'برگ',
-  'سیب', 'انار', 'نان', 'شیر', 'چای', 'نمک',
-  'کلید', 'قفل', 'ساعت', 'چتر', 'کفش', 'حلقه',
-]
+/** حافظهٔ «دیده‌شده‌ها» — واژه‌های اخیر همین سطح، جدید → قدیم */
+export type RecentTexts = readonly string[]
 
 export interface AudioRecallConfig extends ExerciseConfig {
   /** دهانه — تعداد واژه‌های هر مرحله */
@@ -38,6 +42,8 @@ export interface AudioRecallConfig extends ExerciseConfig {
   /** فاصلهٔ بین واژه‌ها (ms) */
   readonly gapMs: number
   readonly trials: number
+  /** واژه‌های دیده‌شده در جلسه‌های اخیر — دور می‌مانند؛ نبودش = رفتار پیشین */
+  readonly recentTexts?: RecentTexts
 }
 
 export interface AudioRecallState extends ExerciseState<AudioRecallConfig> {
@@ -59,14 +65,14 @@ export type AudioRecallAnswer = readonly string[] | null
 
 export const AUDIO_RECALL_ID = 'audio-recall'
 export const AUDIO_RECALL_VERSION = '1.0.0'
-export const AUDIO_RECALL_CONTENT_VERSION = '2' // v2: RT از شروع فاز پاسخ سنجیده می‌شود نه شروع ارائهٔ شنیداری (§۲-۲ ممیزی)
+export const AUDIO_RECALL_CONTENT_VERSION = '3' // v3: بانک ۱۴۷ واژه‌ای + بی‌تکراری در جلسه + حافظهٔ «دیده‌شده‌ها» (نشست ۲۰) · v2: RT از شروع فاز پاسخ سنجیده می‌شود نه شروع ارائهٔ شنیداری (§۲-۲ ممیزی)
 
 const SPAN_BY_DIFFICULTY: readonly number[] = [3, 4, 5, 6, 7]
 const DISPLAY_MS_BY_DIFFICULTY: readonly number[] = [1300, 1200, 1100, 1000, 900]
 const GAP_MS = 400
 const TOTAL_TRIALS = 6
 
-export function configForDifficulty(difficulty: number): AudioRecallConfig {
+export function configForDifficulty(difficulty: number, recentTexts?: RecentTexts): AudioRecallConfig {
   if (difficulty < 1 || difficulty > 5) {
     throw new RangeError('دشواری باید بین ۱ تا ۵ باشد')
   }
@@ -77,7 +83,35 @@ export function configForDifficulty(difficulty: number): AudioRecallConfig {
     wordDisplayMs: DISPLAY_MS_BY_DIFFICULTY[level] as number,
     gapMs: GAP_MS,
     trials: TOTAL_TRIALS,
+    recentTexts,
   }
+}
+
+/**
+ * واژه‌های مطالعهٔ کل جلسه — بی‌تکرار در جلسه و دور از واژه‌های اخیر.
+ * الگوی بلندخوانی (freshPassageIndices): اول واژه‌های تازه؛ اگر برای شمار
+ * کامل مرحله‌ها کافی نبود، کهنه‌ترین واژه‌های اخیر یکی‌یکی آزاد می‌شوند تا
+ * جلسه هرگز با مرحلهٔ کم نمی‌ماند. بانک ۱۴۷ واژه و سقف حافظه ۴۰ است، پس
+ * در عمل آزادسازی پیش نمی‌آید — سقف ۴۲ واژه در سطح ۵.
+ */
+export function planStudyWords(config: AudioRecallConfig, seed: number): readonly (readonly string[])[] {
+  const need = config.trials * config.spanCount
+  const recent = config.recentTexts ?? []
+  const fresh = AUDIO_WORDS_FA.filter((word) => !recent.includes(word))
+  const freed: string[] = []
+  for (let k = recent.length - 1; fresh.length + freed.length < need && k >= 0; k -= 1) {
+    const word = recent[k]
+    if (word !== undefined && AUDIO_WORDS_FA.includes(word) && !fresh.includes(word) && !freed.includes(word)) {
+      freed.push(word)
+    }
+  }
+  const rng = new SeededRandom(seed)
+  // تازه‌ها مقدم‌اند؛ آزادشده‌ها فقط تا کامل‌شدن جلسه
+  const ordered = [...rng.shuffle(fresh), ...rng.shuffle(freed)]
+  const words = Array.from({ length: need }, (_, i) => ordered[i % ordered.length] as string)
+  return Array.from({ length: config.trials }, (_, t) =>
+    words.slice(t * config.spanCount, (t + 1) * config.spanCount),
+  )
 }
 
 export const audioRecallDefinition: ExerciseDefinition<
@@ -107,9 +141,12 @@ export const audioRecallDefinition: ExerciseDefinition<
       throw new Error('همه مراحل جلسه تولید شده‌اند')
     }
     const rng = new SeededRandom(deriveTrialSeed(state.seed, state.nextTrialIndex))
-    const studyWords = rng.sample(AUDIO_WORDS_FA, state.config.spanCount)
+    const plan = planStudyWords(state.config, state.seed)
+    const studyWords = plan[state.nextTrialIndex] as readonly string[]
+    // حواس‌پرتی از واژه‌هایی که در این جلسه هدف نیستند — هیچ واژه‌ای دوبار دیده نمی‌شود
+    const shown = new Set(plan.flat())
     const distractors = rng.sample(
-      AUDIO_WORDS_FA.filter((w) => !studyWords.includes(w)),
+      AUDIO_WORDS_FA.filter((word) => !shown.has(word)),
       state.config.spanCount,
     )
     const recallOptions = rng.shuffle([...studyWords, ...distractors])
@@ -139,7 +176,12 @@ export const audioRecallDefinition: ExerciseDefinition<
 
     const record: RecordedTrial = {
       trialIndex: trial.trialIndex,
-      stimulus: { studyWords: trial.studyWords, recallOptions: trial.recallOptions },
+      // texts = متن محرک‌های این مرحله برای حافظهٔ «دیده‌شده‌ها»
+      stimulus: {
+        texts: [...trial.studyWords],
+        studyWords: trial.studyWords,
+        recallOptions: trial.recallOptions,
+      },
       expected: [...trial.studyWords],
       given: answer === null ? null : given,
       outcome: answer === null ? 'omission' : exact ? 'correct' : 'incorrect',
