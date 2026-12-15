@@ -11,7 +11,8 @@
 
 .bar,
 .block,
-.row {
+.row,
+.itemRow {
   display: block;
   position: relative;
   border-radius: var(--radius-md);
@@ -22,7 +23,8 @@
 /* درخشش با translate شبه‌المان — فقط composite، بدون paint در هر فریم */
 .bar::after,
 .block::after,
-.row::after {
+.row::after,
+.itemRow::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -67,6 +69,37 @@
   width: 62%;
 }
 
+/*
+  اسکلتون درون‌صفحه (نشست ۲۱) — فشرده و در وسطِ ستون صفحه؛ جای متنِ «در حال
+  آماده‌سازی…» در گلوگاه‌های صفحهٔ تمرین و برنامه (LoadingSkeleton.tsx). همان
+  واژگان نوار/بلوک/ردیف با درخشش آرامِ همین فایل. فرزندان stretch می‌مانند
+  (مثل .page) چون عرض خودکار دارند و با align-items:center عرض صفر می‌گرفتند؛
+  خودِ ظرف با margin auto وسط می‌افتد. نگهبان: probeٔ بصری نشست ۲۱.
+ */
+.compact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 340px);
+  margin: var(--space-6) auto;
+}
+
+/* ردیف کوتاهِ بلوک فشرده وسط‌چین است (در .page از لبه می‌ماند) */
+.compact .rowShort {
+  margin-inline: auto;
+}
+
+/* ردیف‌های فهرست‌مانند هم‌عرضِ فهرستِ واقعی می‌شوند — اسکلت باید شکلِ محتوای
+   در حال آمدن داشته باشد، نه یک ستون باریک وسط صفحه */
+.rows {
+  width: 100%;
+}
+
+/* ردیفِ فهرست‌مانند — هم‌قدِ ردیف‌های برنامهٔ روزانه */
+.itemRow {
+  height: 64px;
+}
+
 @keyframes skeleton-shimmer {
   from {
     transform: translateX(-100%);
@@ -80,7 +113,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bar::after,
   .block::after,
-  .row::after {
+  .row::after,
+  .itemRow::after {
     animation: none;
   }
 }

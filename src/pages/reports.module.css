@@ -31,7 +31,6 @@
   border-radius: var(--radius-md);
   padding: var(--space-4);
   text-align: center;
-  animation: fade-up 380ms ease backwards;
 }
 
 .cardValue {
@@ -62,7 +61,6 @@
   border-radius: var(--radius-md);
   padding: var(--space-3);
   margin-bottom: var(--space-2);
-  animation: fade-up 380ms ease backwards;
   transition: border-color 160ms ease;
 }
 

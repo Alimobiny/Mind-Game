@@ -353,7 +353,9 @@ export function HomePage() {
                 {toFaDigits(visible.length)} {APP_TEXTS_FA.exerciseCountUnit}
               </span>
             </h2>
-            <div className={styles.gameList}>{visible.map(renderGameRow)}</div>
+            {/* کتابخانه: ورود پلکانی ردیف‌ها (کلاس سراسری stagger). نمای جست‌وجو
+                عمداً بدون پلکان است — با هر کلید بازسازی می‌شود */}
+            <div className={`${styles.gameList} stagger`}>{visible.map(renderGameRow)}</div>
           </section>
         </>
       )}

@@ -19,6 +19,7 @@ import type {
 } from '../core/program/types'
 import { getAppData, subscribeToAppDataChanges } from '../data/app-data'
 import { APP_TEXTS_FA, DOMAIN_LABELS_FA, PROGRAM_TEXTS_FA } from '../i18n/fa'
+import { LoadingRows } from '../components/skeleton/LoadingSkeleton'
 import { catalogById, listCatalog } from '../modules/catalog'
 import { TypeGlyph } from '../components/icons/TypeGlyphs'
 import { ForwardGlyph } from '../components/icons/UiGlyphs'
@@ -196,7 +197,8 @@ export function ProgramPage() {
             <p className={styles.allDone}>{PROGRAM_TEXTS_FA.allDone}</p>
           ) : null}
 
-          <ul className={styles.itemList}>
+          {/* ورود پلکانی ردیف‌ها: کلاس سراسری stagger (global.css) */}
+          <ul className={`${styles.itemList} stagger`}>
             {data.plan.items.map((item) => {
               const meta = catalogById(item.exerciseId)
               const done = data.doneIds.has(item.exerciseId)
@@ -236,7 +238,7 @@ export function ProgramPage() {
           </ul>
         </>
       ) : !error ? (
-        <p className={styles.empty}>در حال آماده‌سازی برنامه…</p>
+        <LoadingRows label="در حال آماده‌سازی برنامه…" testId="program-loading" />
       ) : null}
 
       <details className={styles.guidelineDetails}>

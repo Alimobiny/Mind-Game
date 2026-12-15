@@ -34,7 +34,6 @@
   padding: var(--space-3) var(--space-4);
   display: grid;
   gap: 4px;
-  animation: fade-up 380ms ease backwards;
 }
 
 .cardValue {
@@ -86,7 +85,6 @@
   padding: var(--space-3) var(--space-4);
   opacity: 0.55;
   filter: grayscale(0.6);
-  animation: fade-up 380ms ease backwards;
 }
 
 .milestoneAchieved {

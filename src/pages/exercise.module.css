@@ -228,13 +228,8 @@
   font-size: 0.9rem;
 }
 
-/* حالت زنجیرهٔ برنامهٔ روزانه */
-
-.runLoading {
-  color: var(--color-text-muted);
-  text-align: center;
-  margin-top: var(--space-5);
-}
+/* حالت زنجیرهٔ برنامهٔ روزانه — پیامِ آماده‌سازی این حالت اسکلت‌بارِ درون‌صفحه
+   است (components/skeleton/LoadingSkeleton.tsx) */
 
 /* نوار زنجیره در صفحهٔ نتایج — بلوک تمام‌عرض داخل ردیف دکمه‌ها */
 .runBar {

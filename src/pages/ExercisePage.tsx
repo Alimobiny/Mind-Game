@@ -3,6 +3,7 @@ import type { LazyExoticComponent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { GameShell } from '../components/game/GameShell'
 import type { ActiveGameContext } from '../components/game/GameShell'
+import { LoadingBlock } from '../components/skeleton/LoadingSkeleton'
 import {
   computeAdaptiveDifficulty,
   describeLevelUpRuleFa,
@@ -60,9 +61,7 @@ function renderGame(exerciseId: string) {
   if (Game === undefined) return null
   const auditory = exerciseId === 'dual-n-back-auditory'
   return (ctx: ActiveGameContext) => (
-    <Suspense
-      fallback={<p className={styles.runLoading}>در حال آماده‌سازی بازی…</p>}
-    >
+    <Suspense fallback={<LoadingBlock label="در حال آماده‌سازی بازی…" />}>
       <Game ctx={ctx} auditory={auditory} />
     </Suspense>
   )
@@ -344,13 +343,11 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
     )
   }
 
-  // حالت زنجیره: تا آماده‌سازی طرح/رکورد اجرا (و بارگذاری موتور)، پیام آماده‌سازی (نه فلش picker)
+  // حالت زنجیره: تا آماده‌سازی طرح/رکورد اجرا (و بارگذاری موتور)، اسکلت‌بار (نه فلش picker)
   if (runDate && (!difficultyConfirmed || !appData || engine === null)) {
     return (
       <main className="app-shell">
-        <p className={styles.runLoading} data-testid="run-loading">
-          {PROGRAM_TEXTS_FA.runLoading}
-        </p>
+        <LoadingBlock label={PROGRAM_TEXTS_FA.runLoading} testId="run-loading" />
       </main>
     )
   }
@@ -560,9 +557,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   if (engine === null) {
     return (
       <main className="app-shell">
-        <p className={styles.runLoading} data-testid="engine-loading" role="status">
-          در حال آماده‌سازی بازی…
-        </p>
+        <LoadingBlock label="در حال آماده‌سازی بازی…" testId="engine-loading" />
       </main>
     )
   }
@@ -575,9 +570,7 @@ function ExercisePageInner({ exerciseId, runDate }: ExercisePageInnerProps) {
   if (needsRecentTexts && !recentReady) {
     return (
       <main className="app-shell">
-        <p className={styles.runLoading} data-testid="recent-loading">
-          در حال آماده‌سازی…
-        </p>
+        <LoadingBlock label="در حال آماده‌سازی…" testId="recent-loading" />
       </main>
     )
   }

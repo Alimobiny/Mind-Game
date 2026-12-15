@@ -120,7 +120,8 @@ export function JourneyPage() {
 
       {state.data && hasData ? (
         <>
-          <section className={styles.cardsGrid} aria-label={JOURNEY_TEXTS_FA.statsLabel}>
+          {/* ورود پلکانی کارت‌ها و نشان‌ها: کلاس سراسری stagger (global.css) */}
+          <section className={`${styles.cardsGrid} stagger`} aria-label={JOURNEY_TEXTS_FA.statsLabel}>
             <div className={styles.card}>
               <span className={styles.cardValue}>{toFaDigits(state.data.streak.totalActiveDays)}</span>
               <span className={styles.cardLabel}>{JOURNEY_TEXTS_FA.activeDays}</span>
@@ -158,7 +159,7 @@ export function JourneyPage() {
 
           <h2 className={styles.sectionTitle}>{JOURNEY_TEXTS_FA.milestonesLabel}</h2>
           <p className={styles.honestNote}>{JOURNEY_TEXTS_FA.milestonesHonestNote}</p>
-          <div className={styles.milestonesGrid}>
+          <div className={`${styles.milestonesGrid} stagger`}>
             {state.data.milestones.map((m) => (
               <div
                 key={m.id}

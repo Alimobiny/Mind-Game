@@ -165,7 +165,8 @@ export function ReportsPage() {
           </p>
         ) : (
           <>
-            <section className={styles.cardsGrid} aria-label="خلاصه کلی">
+            {/* ورود پلکانی کارت‌ها: کلاس سراسری stagger (global.css) */}
+            <section className={`${styles.cardsGrid} stagger`} aria-label="خلاصه کلی">
               <div className={styles.card}>
                 <div className={styles.cardValue}>{toFaDigits(data.totals.completedSessions)}</div>
                 <div className={styles.cardLabel}>جلسه کامل‌شده</div>
@@ -200,64 +201,67 @@ export function ReportsPage() {
 
             <section aria-label="روند هر تمرین">
               <h2 className={styles.sectionTitle}>روند تمرین‌ها</h2>
-              {data.byExercise.map((progress) => {
-                const meta = catalogById(progress.exerciseId)
-                const adaptive = data.progress[progress.exerciseId]
-                return (
-                  <div
-                    className={styles.exerciseRow}
-                    key={progress.exerciseId}
-                    data-domain={meta?.domain}
-                  >
-                    {meta ? (
-                      <span className={styles.exerciseTile} data-type={meta.exerciseType}>
-                        <TypeGlyph type={meta.exerciseType} size={20} />
-                      </span>
-                    ) : null}
-                    <div className={styles.exerciseInfo}>
-                      <span className={styles.exerciseName}>{meta?.nameFa ?? progress.exerciseId}</span>
-                      <span className={styles.exerciseDomain}>
-                        {meta ? DOMAIN_LABELS_FA[meta.domain] : ''}
-                      </span>
-                      {adaptive ? (
-                        <span className={styles.exerciseAdaptive}>
-                          سطح {toFaDigits(adaptive.recommendedLevel)} · {describeStreakFa(adaptive)}
-                        </span>
-                      ) : null}
-                      {adaptive && adaptive.levelHistory.length > 0 ? (
-                        <span className={styles.levelTimeline}>
-                          {adaptive.levelHistory
-                            .map(
-                              (c) =>
-                                `${toFaDigits(c.from)}→${toFaDigits(c.to)} (${formatDate(
-                                  new Date(`${c.isoDate}T12:00:00`).getTime(),
-                                )})`,
-                            )
-                            .join(' · ')}
-                        </span>
-                      ) : null}
-                    </div>
-                    <svg
-                      className={styles.sparkline}
-                      viewBox="0 0 220 48"
-                      role="img"
-                      aria-label={`روند دقت ${meta?.nameFa ?? ''}`}
+              {/* ورود پلکانی ردیف‌ها: کلاس سراسری stagger (global.css) */}
+              <div className="stagger">
+                {data.byExercise.map((progress) => {
+                  const meta = catalogById(progress.exerciseId)
+                  const adaptive = data.progress[progress.exerciseId]
+                  return (
+                    <div
+                      className={styles.exerciseRow}
+                      key={progress.exerciseId}
+                      data-domain={meta?.domain}
                     >
-                      <path
-                        d={accuracySparklinePath(progress.accuracySeries)}
-                        fill="none"
-                        stroke="var(--accent, var(--color-primary))"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <div className={styles.exerciseStats}>
-                      <span>{toFaDigits(progress.sessionCount)} جلسه</span>
-                      <span>بهترین: {toFaDigits(progress.bestAccuracy)}٪</span>
+                      {meta ? (
+                        <span className={styles.exerciseTile} data-type={meta.exerciseType}>
+                          <TypeGlyph type={meta.exerciseType} size={20} />
+                        </span>
+                      ) : null}
+                      <div className={styles.exerciseInfo}>
+                        <span className={styles.exerciseName}>{meta?.nameFa ?? progress.exerciseId}</span>
+                        <span className={styles.exerciseDomain}>
+                          {meta ? DOMAIN_LABELS_FA[meta.domain] : ''}
+                        </span>
+                        {adaptive ? (
+                          <span className={styles.exerciseAdaptive}>
+                            سطح {toFaDigits(adaptive.recommendedLevel)} · {describeStreakFa(adaptive)}
+                          </span>
+                        ) : null}
+                        {adaptive && adaptive.levelHistory.length > 0 ? (
+                          <span className={styles.levelTimeline}>
+                            {adaptive.levelHistory
+                              .map(
+                                (c) =>
+                                  `${toFaDigits(c.from)}→${toFaDigits(c.to)} (${formatDate(
+                                    new Date(`${c.isoDate}T12:00:00`).getTime(),
+                                  )})`,
+                              )
+                              .join(' · ')}
+                          </span>
+                        ) : null}
+                      </div>
+                      <svg
+                        className={styles.sparkline}
+                        viewBox="0 0 220 48"
+                        role="img"
+                        aria-label={`روند دقت ${meta?.nameFa ?? ''}`}
+                      >
+                        <path
+                          d={accuracySparklinePath(progress.accuracySeries)}
+                          fill="none"
+                          stroke="var(--accent, var(--color-primary))"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className={styles.exerciseStats}>
+                        <span>{toFaDigits(progress.sessionCount)} جلسه</span>
+                        <span>بهترین: {toFaDigits(progress.bestAccuracy)}٪</span>
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </section>
 
             <section aria-label="جلسات اخیر">
