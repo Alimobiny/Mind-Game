@@ -3,6 +3,10 @@
   تا همه ماژول‌ها ظاهر یکدست داشته باشند.
 */
 :root {
+  /* اعلام تم تیره به مرورگر (نشست ۲۱): اسکرول‌بار، کنترل‌ها و لیست‌های
+     سیستمی (مثل گزینه‌های select) تیره می‌شوند و با پس‌زمینهٔ اپ می‌سازند */
+  color-scheme: dark;
+
   --color-bg: #0f172a;
   --color-bg-elevated: #1e293b;
   --color-surface: #1e293b;
@@ -105,16 +109,6 @@
   }
 }
 
-@keyframes ui-flash-bg {
-  0%,
-  100% {
-    background-color: transparent;
-  }
-  40% {
-    background-color: color-mix(in srgb, var(--color-success) 18%, transparent);
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -150,6 +144,19 @@ button {
   color: inherit;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/*
+  حلقهٔ فوکوس کیبورد سراسری (نشست ۲۱) — پیش‌تر فقط خانه و برنامه حلقهٔ
+  خودشان را داشتند و بقیهٔ رابط به حلقهٔ پیش‌فرض مرورگر می‌افتاد که روی تم
+  تیره کم‌رنگ است. فقط :focus-visible: کلیک موس و لمس حلقه نشان نمی‌دهند.
+  رنگ از اکسنت حوزهٔ جاری می‌آید (data-domain) و بدون آن آبیِ اصلی. سلکتور
+  داخل :where() است تا specificity همان یک pseudo-class بماند و قواعد
+  اختصاصی‌تر ماژول‌ها (مثل نوار اکسنت ردیف‌های خانه) برنده بمانند.
+*/
+:where(a, button, input, select, textarea, summary, [role='button'], [role='radio'], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent, var(--color-primary));
+  outline-offset: 2px;
 }
 
 h1,
