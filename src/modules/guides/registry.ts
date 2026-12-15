@@ -27,6 +27,13 @@ export const GUIDE_LOADERS = {
   'running-span': () => import('../working-memory/games/running-span/guide'),
   'reading-aloud': () => import('../verbal-auditory/games/reading-aloud/guide'),
   'attentional-blink': () => import('../attention-control/games/attentional-blink/guide'),
+  // موج دوم (نشست ۲۱): پرتکرارترین بازی‌های بدون راهنما در برنامهٔ روزانه، با پوشش ۵ حوزه
+  'associative-pairs': () => import('../long-term-memory/games/associative-pairs/guide'),
+  'reaction-time': () => import('../sensorimotor/games/reaction-time/guide'),
+  'go-no-go': () => import('../attention-control/games/go-no-go/guide'),
+  stroop: () => import('../attention-control/games/stroop/guide'),
+  'sequence-logic': () => import('../reasoning/games/sequence-logic/guide'),
+  'pattern-completion': () => import('../reasoning/games/pattern-completion/guide'),
 } satisfies Readonly<Partial<Record<ExerciseId, GuideLoader>>>
 
 /** بارگذارِ راهنمای یک بازی — undefined یعنی راهنما ندارد */

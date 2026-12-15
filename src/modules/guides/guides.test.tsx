@@ -27,13 +27,14 @@ describe('رجیستری راهنماها', () => {
   it('کلیدها بازی‌های ثبت‌شده در کاتالوگ‌اند و بارگذارها تابع‌اند', () => {
     const ids = Object.keys(GUIDE_LOADERS)
     const catalogIds = new Set(GAME_CATALOG.map((meta) => meta.id))
-    expect(ids.length).toBeGreaterThanOrEqual(8)
+    expect(ids.length).toBeGreaterThanOrEqual(14)
     for (const id of ids) {
       expect(catalogIds.has(id), `${id}: عضو کاتالوگ`).toBe(true)
       expect(typeof guideLoaderFor(id)).toBe('function')
       expect(hasGuide(id)).toBe(true)
     }
-    expect(hasGuide('stroop')).toBe(false)
+    // بازیِ بدون راهنما هنوز هم هست — میزبان باید برایش چیزی رندر نکند
+    expect(hasGuide('task-switching')).toBe(false)
     expect(guideLoaderFor('game-of-the-future')).toBeUndefined()
   })
 })
