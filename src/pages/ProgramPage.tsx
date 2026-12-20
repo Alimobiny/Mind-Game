@@ -26,6 +26,13 @@ import { ForwardGlyph } from '../components/icons/UiGlyphs'
 import { formatDate, formatDuration, toFaDigits } from '../utils/format'
 import styles from './program.module.css'
 
+/**
+ * عدد و واحدش با فاصلهٔ نشکن. زیرنویسِ ردیف‌ها روی گوشی می‌شکند؛ بدون این
+ * پیوند «دقیقه» تنها به خط بعد می‌افتاد (نشست ۲۲). جداکننده‌های «·» شکستنی
+ * می‌مانند تا خط فقط در مرز بخش‌ها بشکند.
+ */
+const nbsp = '\u00A0'
+
 interface ProgramViewData {
   readonly plan: TrainingPlanRecord
   readonly doneIds: ReadonlySet<string>
@@ -134,6 +141,7 @@ export function ProgramPage() {
       <header className={styles.header}>
         <h1>{PROGRAM_TEXTS_FA.title}</h1>
         <Link to="/" className={styles.backLink}>
+          <ForwardGlyph size={16} className={styles.backArrow} />
           {PROGRAM_TEXTS_FA.backToHome}
         </Link>
       </header>
@@ -145,7 +153,8 @@ export function ProgramPage() {
           <div className={styles.dateRow}>
             <span className={styles.todayDate}>{formatDate(Date.now())}</span>
             <span className={styles.totalLine}>
-              {PROGRAM_TEXTS_FA.estimatedTotal}: {toFaDigits(totalMinutes)}{' '}
+              {PROGRAM_TEXTS_FA.estimatedTotal}: {toFaDigits(totalMinutes)}
+              {nbsp}
               {PROGRAM_TEXTS_FA.minutesUnit} · {PROGRAM_TEXTS_FA.targetRange}
             </span>
           </div>
@@ -217,8 +226,12 @@ export function ProgramPage() {
                   <span className={styles.itemBody}>
                     <span className={styles.itemName}>{meta?.nameFa ?? item.exerciseId}</span>
                     <span className={styles.itemMeta}>
-                      {meta ? DOMAIN_LABELS_FA[meta.domain] : ''} · {PROGRAM_TEXTS_FA.suggestedLevel}{' '}
-                      {toFaDigits(item.difficulty)} · {toFaDigits(item.estimatedMinutes)}{' '}
+                      {meta ? DOMAIN_LABELS_FA[meta.domain] : ''}
+                      {nbsp}· {PROGRAM_TEXTS_FA.suggestedLevel}
+                      {nbsp}
+                      {toFaDigits(item.difficulty)}
+                      {nbsp}· {toFaDigits(item.estimatedMinutes)}
+                      {nbsp}
                       {PROGRAM_TEXTS_FA.minutesUnit}
                     </span>
                   </span>
@@ -230,7 +243,11 @@ export function ProgramPage() {
                     className={done ? styles.startLinkSecondary : styles.startLink}
                     data-testid="program-start"
                   >
-                    {done ? PROGRAM_TEXTS_FA.redoCta : PROGRAM_TEXTS_FA.startCta}
+                    {/* روی گوشی دکمه گرد است: نشان «برو» + برچسبِ پنهانِ صفحه‌خوان */}
+                    <ForwardGlyph size={20} className={styles.startIcon} />
+                    <span className={styles.startLabel}>
+                      {done ? PROGRAM_TEXTS_FA.redoCta : PROGRAM_TEXTS_FA.startCta}
+                    </span>
                   </Link>
                 </li>
               )

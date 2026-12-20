@@ -1,4 +1,5 @@
-/* ProgramPage — چیدمان فشرده: هر آیتم یک ردیف، متن‌های بلند در details */
+/* ProgramPage — چیدمان فشرده: هر آیتم یک ردیف، متن‌های بلند در details
+   (چیدمان موبایل: بلوک @media در انتهای فایل) */
 
 .header {
   display: flex;
@@ -14,6 +15,12 @@
 .backLink {
   color: var(--color-text-muted);
   font-size: 0.9rem;
+}
+
+/* فلش «بازگشت» — فقط در چیدمان موبایل دیده می‌شود */
+.backArrow {
+  display: none;
+  transform: scaleX(-1);
 }
 
 /* تاریخ + مجموع تخمینی در یک ردیف فشرده */
@@ -47,12 +54,17 @@
   margin: 0;
   padding: 0;
   display: grid;
+  /* ستون باید بتواند از min-content ردیف باریک‌تر شود: ستونِ ضمنیِ auto به
+     اندازهٔ بلندترین خطِ nowrap باز می‌شد (≈۴۷۷px)؛ روی گوشی کل ردیف از لبهٔ
+     چپ بیرون می‌زد و overflow-x: clip دکمهٔ شروع را می‌بُرد (نشست ۲۲) */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
-/* ردیف فشردهٔ یک‌خطی: تایل | نام+متا | نشان | دکمه */
+/* ردیف فشردهٔ یک‌خطی: تایل | نام+متا | نشان | دکمه (چیدمان موبایل: انتهای فایل) */
 .item,
 .itemDone {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -149,6 +161,11 @@
   padding: 9px 16px;
   font-size: 0.9rem;
   white-space: nowrap;
+}
+
+/* نشان «برو» داخل دکمهٔ گرد — فقط در چیدمان موبایل دیده می‌شود */
+.startIcon {
+  display: none;
 }
 
 /* اصول طراحی — جمع‌شونده تا صفحه کوتاه بماند */
@@ -261,4 +278,119 @@
 .runSummaryLine {
   color: var(--color-text-muted);
   font-size: 0.85rem;
+}
+
+/*
+  چیدمان موبایل (نشست ۲۲) — عرض ≤ ۶۳۹px. ردیفِ یک‌خطیِ دسکتاپ حداقل ≈۴۷۷px
+  می‌خواهد؛ این‌جا هر تمرین یک ردیفِ دوخطیِ فشرده است: نام+زیرنویسِ شکندنی |
+  نشان | دکمهٔ گرد ۴۸px (هدف لمس). کاشیِ نوع تمرین پنهان می‌شود تا نام و
+  زیرنویس جا شوند؛ نام و زیرنویس به‌جای سه‌نقطه می‌شکنند.
+*/
+@media (max-width: 639px) {
+  .header {
+    gap: var(--space-2);
+  }
+
+  .header h1 {
+    min-width: 0;
+  }
+
+  /* «تمرین‌ها» یک کنترل بازگشتِ لمس‌پذیر است، نه یک برچسبِ جداافتاده */
+  .backLink {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--color-text);
+  }
+
+  .backArrow {
+    display: block;
+  }
+
+  /* فلش کارتِ اجرا مطلق در لبهٔ چپ و وسط ارتفاع؛ زیرنویس در عرض‌های کم به خط دوم می‌رود */
+  .runLink {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-inline-end: calc(var(--space-4) + 18px + var(--space-3));
+  }
+
+  .runLinkHint {
+    margin-inline-start: 0;
+  }
+
+  .runLinkArrow {
+    position: absolute;
+    inset-inline-end: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .item,
+  .itemDone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'body badge cta';
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  .itemTile {
+    display: none;
+  }
+
+  .itemBody {
+    grid-area: body;
+  }
+
+  /* نام و زیرنویس می‌شکنند — سه‌نقطه روی گوشی یعنی نام بازی ناخوانا.
+     balance: شکستن متوازن در مرز بخش‌ها، نه یک واژهٔ یتیم در خط آخر */
+  .itemName,
+  .itemMeta {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-wrap: balance;
+  }
+
+  .badgeDone,
+  .badgePending {
+    grid-area: badge;
+    align-self: start;
+  }
+
+  .startLink,
+  .startLinkSecondary {
+    grid-area: cta;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .startIcon {
+    display: block;
+  }
+
+  /* برچسب دکمه برای صفحه‌خوان می‌ماند (نام دسترس‌پذیر لینک) — فقط بصری پنهان است */
+  .startLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .guidelineDetails summary {
+    padding-block: var(--space-3);
+  }
 }
